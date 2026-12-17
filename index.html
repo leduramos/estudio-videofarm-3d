@@ -1,0 +1,723 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tour 3D Interativo — Estúdio Videofarm</title>
+  <meta name="description" content="Explore o estúdio de podcast da Videofarm em 3D real (3,64m × 5,76m × 2,34m) com troca ao vivo entre Cenário Podcast e Lounge." />
+  <meta property="og:title" content="Tour 3D Interativo — Estúdio Videofarm" />
+  <meta property="og:description" content="Maquete 3D navegável do estúdio (3,64m × 5,76m) com troca de cenários ao vivo e simulação de logo na TV." />
+  <meta property="og:type" content="website" />
+  <style>
+    :root {
+      --bg: #0f1116;
+      --glass: rgba(15, 17, 23, 0.78);
+      --glass-strong: rgba(13, 15, 21, 0.90);
+      --border: rgba(255, 255, 255, 0.14);
+      --accent: #ef5a47;
+      --accent-soft: rgba(239, 90, 71, 0.22);
+      --text: #f5f6f8;
+      --muted: rgba(245, 246, 248, 0.68);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #232834 0%, #0d0f14 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #viewport { position: fixed; inset: 0; width: 100%; height: 100%; }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed; inset: 0;
+      background: #0d0f14;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; z-index: 100; transition: opacity 0.45s ease;
+    }
+    #loader.done { opacity: 0; pointer-events: none; }
+    .loader-brand { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
+    .loader-brand .v-blue { color: #dce7ff; }
+    .loader-brand .v-coral { color: var(--accent); font-style: italic; font-family: Georgia, serif; font-weight: 600; }
+    .spinner {
+      width: 38px; height: 38px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.12); border-top-color: var(--accent);
+      animation: spin 0.75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 3D Projected Dimension Labels */
+    #dims-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden;
+    }
+    #dims-layer.hidden { display: none; }
+    .dim-tag {
+      position: absolute; transform: translate(-50%, -50%);
+      background: rgba(13, 15, 21, 0.84);
+      border: 1px solid rgba(239, 90, 71, 0.65);
+      color: #fff;
+      font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+      padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+    }
+
+    /* Top Bar */
+    .top-bar {
+      position: fixed; top: 16px; left: 16px; right: 16px;
+      display: flex; align-items: flex-start; justify-content: space-between;
+      pointer-events: none; z-index: 20; gap: 12px;
+    }
+
+    .left-stack {
+      display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 18px; display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    .brand-logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; }
+    .brand-logo .v-blue { color: #dce7ff; }
+    .brand-logo .v-coral { color: var(--accent); font-style: italic; font-family: Georgia, serif; font-weight: 600; }
+    .brand-divider { width: 1px; height: 28px; background: var(--border); }
+    .brand-meta { display: flex; flex-direction: column; gap: 2px; }
+    .brand-title { font-size: 13px; font-weight: 600; }
+    .brand-dims { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    /* Tools Row under Brand */
+    .tools-row {
+      pointer-events: auto;
+      display: flex; flex-wrap: wrap; gap: 6px;
+    }
+    .tool-chip {
+      background: var(--glass); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px;
+      color: var(--text); font-size: 11.5px; font-weight: 600;
+      padding: 7px 13px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: all 0.2s; box-shadow: 0 8px 22px rgba(0,0,0,0.3);
+    }
+    .tool-chip:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.28); }
+    .tool-chip.active { background: var(--accent-soft); border-color: var(--accent); color: #ff9c90; }
+    .tool-chip svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Right Panel */
+    .right-panel {
+      pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+    }
+
+    .mode-switch {
+      display: flex; gap: 5px;
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 5px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    .mode-btn {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .mode-btn:hover { color: #fff; background: rgba(255,255,255,0.07); }
+    .mode-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ff9c90; }
+
+    .panel-card {
+      background: var(--glass); backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 184px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    }
+    .panel-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
+      color: var(--muted); padding: 2px 6px;
+    }
+    .cam-btn {
+      border: 1px solid transparent; background: rgba(255,255,255,0.04); color: var(--text);
+      padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 500;
+      text-align: left; cursor: pointer; transition: all 0.18s;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .cam-btn:hover { background: rgba(255,255,255,0.11); }
+    .cam-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
+    .cam-btn kbd { font-size: 10px; opacity: 0.65; font-family: inherit; }
+
+    .mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    .mood-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted);
+      padding: 6px 4px; border-radius: 8px; font-size: 10.5px; font-weight: 600;
+      cursor: pointer; text-align: center; transition: all 0.18s;
+    }
+    .mood-btn:hover { color: #fff; }
+    .mood-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ff9c90; }
+
+    /* Bottom Dock */
+    .bottom-dock {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 8px;
+      z-index: 20; max-width: calc(100vw - 24px);
+    }
+    .scene-switcher {
+      display: flex; gap: 6px;
+      background: var(--glass-strong); backdrop-filter: blur(18px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 6px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45); overflow-x: auto; max-width: 100%;
+    }
+    .scene-pill {
+      border: 1px solid transparent; background: transparent; color: var(--muted);
+      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px;
+      transition: all 0.22s;
+    }
+    .scene-pill:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .scene-pill.active { background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(239, 90, 71, 0.42); }
+    .scene-pill .badge {
+      font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.14);
+    }
+    .scene-pill.active .badge { background: rgba(0,0,0,0.22); }
+
+    .hint-pill {
+      font-size: 11px; color: var(--muted);
+      background: rgba(12, 13, 16, 0.65); backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,255,255,0.08); border-radius: 999px;
+      padding: 5px 14px; pointer-events: none; text-align: center;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      background: var(--glass-strong); border: 1px solid var(--accent); color: #fff;
+      padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 90;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 780px) {
+      .brand-dims, .brand-divider, .panel-card, .hint-pill { display: none; }
+      .scene-pill { padding: 8px 13px; font-size: 12px; }
+      .tools-row { max-width: 240px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loader">
+    <div class="loader-brand"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
+    <div class="spinner"></div>
+    <div id="loader-text" style="font-size:13px;color:rgba(255,255,255,0.72);">Carregando Estúdio 3D em alta definição...</div>
+  </div>
+
+  <div id="viewport"></div>
+  <div id="dims-layer"></div>
+  <div id="toast">Pronto!</div>
+  <input type="file" id="tv-logo-input" accept="image/*" style="display:none;" />
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="left-stack">
+      <div class="brand-card">
+        <div class="brand-logo"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
+        <div class="brand-divider"></div>
+        <div class="brand-meta">
+          <div class="brand-title" id="header-title">Estúdio 3D — Cenário 1 (Mesa Podcast)</div>
+          <div class="brand-dims">Escala Real: 3,64m × 5,76m × 2,34m · 21 m²</div>
+        </div>
+      </div>
+
+      <div class="tools-row">
+        <button class="tool-chip active" id="btn-dims" title="Exibir medidas reais na sala 3D">
+          <svg viewBox="0 0 24 24"><path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/></svg>
+          <span>Medidas</span>
+        </button>
+        <button class="tool-chip" id="btn-tv-upload" title="Testar qualquer logo ou arte na TV 65 polegadas">
+          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          <span>Trocar Logo TV</span>
+        </button>
+        <button class="tool-chip" id="btn-snapshot" title="Baixar foto HD do ângulo atual">
+          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Salvar Foto</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="btn-mode-dollhouse">Maquete 3D</button>
+        <button class="mode-btn" id="btn-mode-inside">Entrar na Sala</button>
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-title">Câmeras 3D</div>
+        <button class="cam-btn active" data-cam="dollhouse"><span>Maquete 3D</span><kbd>1</kbd></button>
+        <button class="cam-btn" data-cam="front"><span>Frente do Cenário</span><kbd>2</kbd></button>
+        <button class="cam-btn" data-cam="camera1"><span>Ângulo Câmera</span><kbd>3</kbd></button>
+        <button class="cam-btn" data-cam="backstage"><span>Bastidores &amp; TV</span><kbd>4</kbd></button>
+        <button class="cam-btn" data-cam="top"><span>Planta 3D (Topo)</span><kbd>5</kbd></button>
+
+        <div class="panel-title" style="margin-top:6px;">Iluminação</div>
+        <div class="mood-row">
+          <button class="mood-btn active" data-mood="warm">Gravação</button>
+          <button class="mood-btn" data-mood="bright">Neutra</button>
+          <button class="mood-btn" data-mood="cinematic">Cênica</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Scenario Dock -->
+  <div class="bottom-dock">
+    <div class="scene-switcher">
+      <button class="scene-pill active" data-scenario="c1">
+        <span>Cenário 1 · Mesa Podcast</span>
+        <span class="badge">TV + 4 PodMics</span>
+      </button>
+      <button class="scene-pill" data-scenario="c2">
+        <span>Cenário 2 · Lounge / Talk Show</span>
+        <span class="badge">Estante + Poltronas</span>
+      </button>
+    </div>
+    <div class="hint-pill">Arraste para girar 3D · Scroll: Zoom · WASD: Andar pela sala · Clique em "Trocar Logo TV" para simular clientes</div>
+  </div>
+
+  <!-- Three.js Classic UMD -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
+  
+
+  <script>
+    (function () {
+      const container = document.getElementById("viewport");
+      const loaderEl = document.getElementById("loader");
+      const headerTitle = document.getElementById("header-title");
+      const dimsLayer = document.getElementById("dims-layer");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      // Renderer with preserveDrawingBuffer for HD Screenshot export
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x12151c);
+
+      // Procedural Studio HDRI Environment via PMREMGenerator (gives crisp reflections on chrome, tiles, glass & wood!)
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x2a241f);
+      const envMatWarm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.6, 2.2) });
+      const envMatCool = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.5, 1.8) });
+      const envMatAmber = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.4) });
+      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), envMatWarm);
+      pTop.position.set(0, 4, 0); pTop.rotation.x = Math.PI / 2; envScene.add(pTop);
+      const pSide = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), envMatCool);
+      pSide.position.set(-5, 1.5, 0); pSide.rotation.y = Math.PI / 2; envScene.add(pSide);
+      const pBack = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), envMatAmber);
+      pBack.position.set(0, 1, -5); envScene.add(pBack);
+      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      pmrem.dispose();
+
+      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.05, 60);
+      camera.position.set(4.1, 3.5, 4.3);
+
+      const controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.minDistance = 0.35;
+      controls.maxDistance = 12.5;
+      controls.target.set(0, 0.92, -0.10);
+
+      // Lights
+      const hemi = new THREE.HemisphereLight(0xfff4e6, 0x3a3026, 0.62);
+      scene.add(hemi);
+
+      const keyLight = new THREE.DirectionalLight(0xfff2e0, 1.25);
+      keyLight.position.set(1.2, 4.6, 1.8);
+      keyLight.castShadow = true;
+      keyLight.shadow.mapSize.width = 2048;
+      keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 0.5;
+      keyLight.shadow.camera.far = 14;
+      keyLight.shadow.camera.left = -4; keyLight.shadow.camera.right = 4;
+      keyLight.shadow.camera.top = 4; keyLight.shadow.camera.bottom = -4;
+      keyLight.shadow.bias = -0.0005;
+      scene.add(keyLight);
+
+      const fillBack = new THREE.PointLight(0xfff0dc, 0.78, 8.0, 1.6);
+      fillBack.position.set(0, 2.15, 1.3);
+      scene.add(fillBack);
+
+      const octaboxLight = new THREE.PointLight(0xfff7ec, 0.85, 6.5, 1.5);
+      octaboxLight.position.set(-1.1, 1.85, 0.35);
+      scene.add(octaboxLight);
+
+      const uplights = [];
+      [-1.12, -0.36, 0.36, 1.12].forEach((ux) => {
+        const up = new THREE.PointLight(0xff6214, 1.45, 3.6, 1.8);
+        up.position.set(ux, 0.44, -2.52);
+        scene.add(up);
+        uplights.push(up);
+      });
+
+      const grid = new THREE.GridHelper(14, 28, 0x2e3444, 0x1b1f29);
+      grid.position.y = -0.01;
+      scene.add(grid);
+
+      // 3D Architectural Dimension Callouts
+      const DIMS = [
+        { pos: new THREE.Vector3(0, 2.48, -2.92), text: "Largura: 3,64 m" },
+        { pos: new THREE.Vector3(-1.95, 2.48, 0), text: "Comprimento: 5,76 m" },
+        { pos: new THREE.Vector3(1.92, 1.18, -2.85), text: "Pé-direito: 2,34 m" }
+      ];
+      const dimEls = DIMS.map((d) => {
+        const el = document.createElement("div");
+        el.className = "dim-tag";
+        el.textContent = d.text;
+        dimsLayer.appendChild(el);
+        return { el, pos: d.pos };
+      });
+
+      // State & Node Collections
+      const c1Nodes = [];
+      const c2Nodes = [];
+      const walls = { ceiling: null, north: null, south: null, west: null, east: null };
+      const wallAttachments = { west: [], east: [], south: [] };
+      let tvScreenMesh = null;
+      let originalTvTex = null;
+      let dollhouseMode = true;
+      let activeScenario = "c1";
+
+      function applyScenario(sc) {
+        activeScenario = sc;
+        c1Nodes.forEach((n) => (n.visible = sc === "c1"));
+        c2Nodes.forEach((n) => (n.visible = sc === "c2"));
+        headerTitle.textContent = sc === "c1"
+          ? "Estúdio 3D — Cenário 1 (Mesa Podcast)"
+          : "Estúdio 3D — Cenário 2 (Lounge / Talk Show)";
+        document.querySelectorAll(".scene-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.scenario === sc);
+        });
+      }
+
+      function applyMood(mood) {
+        document.querySelectorAll(".mood-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.mood === mood);
+        });
+        if (mood === "warm") {
+          renderer.toneMappingExposure = 1.15;
+          hemi.intensity = 0.62;
+          keyLight.intensity = 1.25;
+          keyLight.color.setHex(0xfff2e0);
+          fillBack.intensity = 0.78;
+          octaboxLight.intensity = 0.85;
+          uplights.forEach((l) => (l.intensity = 1.45));
+        } else if (mood === "bright") {
+          renderer.toneMappingExposure = 1.28;
+          hemi.intensity = 0.95;
+          keyLight.intensity = 1.45;
+          keyLight.color.setHex(0xffffff);
+          fillBack.intensity = 1.05;
+          octaboxLight.intensity = 1.0;
+          uplights.forEach((l) => (l.intensity = 0.65));
+        } else {
+          // Cinematic podcast mood
+          renderer.toneMappingExposure = 1.02;
+          hemi.intensity = 0.28;
+          keyLight.intensity = 0.72;
+          keyLight.color.setHex(0xffdfc2);
+          fillBack.intensity = 0.35;
+          octaboxLight.intensity = 0.95;
+          uplights.forEach((l) => (l.intensity = 2.45));
+        }
+      }
+
+      function updateDollhouseWalls() {
+        if (!walls.ceiling) return;
+        if (!dollhouseMode) {
+          walls.ceiling.visible = true;
+          if (walls.north) walls.north.visible = true;
+          if (walls.south) walls.south.visible = true;
+          if (walls.west) walls.west.visible = true;
+          if (walls.east) walls.east.visible = true;
+          wallAttachments.west.forEach((n) => (n.visible = true));
+          wallAttachments.east.forEach((n) => (n.visible = true));
+          wallAttachments.south.forEach((n) => (n.visible = true));
+          grid.visible = false;
+          return;
+        }
+        grid.visible = true;
+        walls.ceiling.visible = false;
+
+        const hideSouth = camera.position.z > 2.3;
+        const hideNorth = camera.position.z < -2.3;
+        const hideEast = camera.position.x > 1.7;
+        const hideWest = camera.position.x < -1.7;
+
+        if (walls.south) walls.south.visible = !hideSouth;
+        if (walls.north) walls.north.visible = !hideNorth;
+        if (walls.east) walls.east.visible = !hideEast;
+        if (walls.west) walls.west.visible = !hideWest;
+
+        wallAttachments.south.forEach((n) => (n.visible = !hideSouth));
+        wallAttachments.east.forEach((n) => (n.visible = !hideEast));
+        wallAttachments.west.forEach((n) => (n.visible = !hideWest));
+      }
+
+      function base64ToArrayBuffer(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      }
+
+      function onGltfLoaded(gltf) {
+        const root = gltf.scene;
+        root.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.material) {
+              obj.material.envMapIntensity = 0.85;
+              // Double-sided botanical leaves & flags so they never vanish from behind!
+              const n = obj.name || "";
+              if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_")) {
+                obj.material.side = THREE.DoubleSide;
+              }
+            }
+          }
+          const n = obj.name || "";
+          if (n === "C1_TV_Screen") {
+            tvScreenMesh = obj;
+            if (obj.material && obj.material.map) originalTvTex = obj.material.map;
+          }
+          if (n.startsWith("C1_")) c1Nodes.push(obj);
+          else if (n.startsWith("C2_")) c2Nodes.push(obj);
+
+          if (n === "Room_Ceiling") walls.ceiling = obj;
+          if (n === "Wall_North") walls.north = obj;
+          if (n === "Wall_South") walls.south = obj;
+          if (n === "Wall_West") walls.west = obj;
+          if (n === "Wall_East") walls.east = obj;
+
+          if (n.startsWith("Acoustic_W") || n === "Baseboard_W") wallAttachments.west.push(obj);
+          if (n.startsWith("Acoustic_E") || n === "Baseboard_E") wallAttachments.east.push(obj);
+          if (n.startsWith("Door_") || n.startsWith("Back_") || n === "Baseboard_S") wallAttachments.south.push(obj);
+        });
+
+        scene.add(root);
+        applyScenario("c1");
+        applyMood("warm");
+        updateDollhouseWalls();
+        loaderEl.classList.add("done");
+      }
+
+      const gltfLoader = new THREE.GLTFLoader();
+      if (window.VIDEOFARM_GLB_BASE64) {
+        const buf = base64ToArrayBuffer(window.VIDEOFARM_GLB_BASE64);
+        gltfLoader.parse(buf, "", onGltfLoaded, (err) => console.error(err));
+      } else {
+        gltfLoader.load(
+          "studio_3d.glb",
+          onGltfLoaded,
+          (xhr) => {
+            if (xhr.total) {
+              const pct = Math.round((xhr.loaded / xhr.total) * 100);
+              document.getElementById("loader-text").textContent = `Carregando Estúdio 3D... ${pct}%`;
+            }
+          },
+          (err) => {
+            console.error(err);
+            document.getElementById("loader-text").textContent = "Erro ao carregar studio_3d.glb";
+          }
+        );
+      }
+
+      // Camera Presets
+      const CAM_PRESETS = {
+        dollhouse: { pos: [4.1, 3.5, 4.3], target: [0.0, 0.92, -0.10], dollhouse: true },
+        front:     { pos: [0.0, 1.42, 0.85], target: [0.0, 1.05, -1.70], dollhouse: false },
+        camera1:   { pos: [0.0, 1.48, 1.75], target: [0.0, 1.08, -1.55], dollhouse: false },
+        backstage: { pos: [-0.30, 1.52, -0.40], target: [0.48, 1.15, 2.55], dollhouse: false },
+        top:       { pos: [0.0, 7.2, 0.01], target: [0.0, 0.0, 0.0], dollhouse: true }
+      };
+
+      let animCam = null;
+
+      function setMode(isDollhouse) {
+        dollhouseMode = isDollhouse;
+        document.getElementById("btn-mode-dollhouse").classList.toggle("active", isDollhouse);
+        document.getElementById("btn-mode-inside").classList.toggle("active", !isDollhouse);
+        controls.maxPolarAngle = isDollhouse ? Math.PI * 0.49 : Math.PI * 0.82;
+        updateDollhouseWalls();
+      }
+
+      function goToPreset(key) {
+        const p = CAM_PRESETS[key];
+        if (!p) return;
+        setMode(p.dollhouse);
+        animCam = {
+          startPos: camera.position.clone(),
+          endPos: new THREE.Vector3(...p.pos),
+          startTgt: controls.target.clone(),
+          endTgt: new THREE.Vector3(...p.target),
+          t: 0
+        };
+        document.querySelectorAll(".cam-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.cam === key);
+        });
+      }
+
+      // Custom TV Logo Uploader!
+      const tvInput = document.getElementById("tv-logo-input");
+      document.getElementById("btn-tv-upload").addEventListener("click", () => {
+        if (activeScenario !== "c1") {
+          applyScenario("c1");
+          goToPreset("front");
+        }
+        tvInput.click();
+      });
+      tvInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !tvScreenMesh) return;
+        const url = URL.createObjectURL(file);
+        new THREE.TextureLoader().load(url, (tex) => {
+          tex.encoding = THREE.sRGBEncoding;
+          tex.flipY = false;
+          tvScreenMesh.material.map = tex;
+          tvScreenMesh.material.emissiveMap = tex;
+          tvScreenMesh.material.needsUpdate = true;
+          showToast("Logo aplicada na TV 65\"!");
+        });
+      });
+
+      // Snapshot download
+      document.getElementById("btn-snapshot").addEventListener("click", () => {
+        renderer.render(scene, camera);
+        const a = document.createElement("a");
+        a.download = `estudio-videofarm-${activeScenario}.png`;
+        a.href = renderer.domElement.toDataURL("image/png");
+        a.click();
+        showToast("Foto HD salva nos Downloads!");
+      });
+
+      // Dimensions toggle
+      const btnDims = document.getElementById("btn-dims");
+      btnDims.addEventListener("click", () => {
+        const hidden = dimsLayer.classList.toggle("hidden");
+        btnDims.classList.toggle("active", !hidden);
+      });
+
+      // Bindings
+      document.querySelectorAll(".scene-pill").forEach((b) => b.addEventListener("click", () => applyScenario(b.dataset.scenario)));
+      document.querySelectorAll(".cam-btn").forEach((b) => b.addEventListener("click", () => goToPreset(b.dataset.cam)));
+      document.querySelectorAll(".mood-btn").forEach((b) => b.addEventListener("click", () => applyMood(b.dataset.mood)));
+      document.getElementById("btn-mode-dollhouse").addEventListener("click", () => goToPreset("dollhouse"));
+      document.getElementById("btn-mode-inside").addEventListener("click", () => goToPreset("front"));
+
+      const keys = {};
+      window.addEventListener("keydown", (e) => {
+        keys[e.code] = true;
+        if (e.key === "1") goToPreset("dollhouse");
+        if (e.key === "2") goToPreset("front");
+        if (e.key === "3") goToPreset("camera1");
+        if (e.key === "4") goToPreset("backstage");
+        if (e.key === "5") goToPreset("top");
+      });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+      renderer.domElement.addEventListener("pointerdown", () => { animCam = null; });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      const fwd = new THREE.Vector3();
+      const right = new THREE.Vector3();
+      const tmpV = new THREE.Vector3();
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+
+        if (animCam) {
+          animCam.t = Math.min(1, animCam.t + dt * 1.9);
+          const s = animCam.t < 0.5
+            ? 4 * animCam.t * animCam.t * animCam.t
+            : 1 - Math.pow(-2 * animCam.t + 2, 3) / 2;
+          camera.position.lerpVectors(animCam.startPos, animCam.endPos, s);
+          controls.target.lerpVectors(animCam.startTgt, animCam.endTgt, s);
+          if (animCam.t >= 1) animCam = null;
+        }
+
+        const moveSpeed = 2.4 * dt;
+        camera.getWorldDirection(fwd);
+        fwd.y = 0;
+        if (fwd.lengthSq() > 0.0001) fwd.normalize();
+        right.crossVectors(fwd, camera.up).normalize();
+
+        const delta = new THREE.Vector3();
+        if (keys["KeyW"] || keys["ArrowUp"]) delta.addScaledVector(fwd, moveSpeed);
+        if (keys["KeyS"] || keys["ArrowDown"]) delta.addScaledVector(fwd, -moveSpeed);
+        if (keys["KeyD"] || keys["ArrowRight"]) delta.addScaledVector(right, moveSpeed);
+        if (keys["KeyA"] || keys["ArrowLeft"]) delta.addScaledVector(right, -moveSpeed);
+
+        if (delta.lengthSq() > 0) {
+          animCam = null;
+          camera.position.add(delta);
+          controls.target.add(delta);
+        }
+
+        controls.update();
+        updateDollhouseWalls();
+        renderer.render(scene, camera);
+
+        // Update 3D projected architectural dimension labels
+        if (!dimsLayer.classList.contains("hidden")) {
+          const showDims = dollhouseMode;
+          for (const d of dimEls) {
+            if (!showDims) {
+              d.el.style.display = "none";
+              continue;
+            }
+            tmpV.copy(d.pos).project(camera);
+            if (tmpV.z > 1.0) {
+              d.el.style.display = "none";
+            } else {
+              d.el.style.display = "block";
+              d.el.style.left = ((tmpV.x * 0.5 + 0.5) * window.innerWidth) + "px";
+              d.el.style.top = ((-tmpV.y * 0.5 + 0.5) * window.innerHeight) + "px";
+            }
+          }
+        }
+      }
+      animate();
+    })();
+  </script>
+</body>
+</html>
+
