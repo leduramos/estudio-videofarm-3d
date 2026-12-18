@@ -544,10 +544,16 @@
 
   <div class="hint-pill">Arraste para girar 3D · Scroll: Zoom · WASD: Andar pela sala</div>
 
-  <!-- Three.js Classic UMD -->
+  <!-- Three.js Classic UMD + Cinematic Bloom Post-Processing -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/shaders/CopyShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/EffectComposer.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/RenderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/ShaderPass.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
   <script>
     (function () {
@@ -594,17 +600,38 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x12151c);
 
-      // Studio HDRI Reflections
+      // Rich Studio Equirectangular Reflection HDRI via PMREMGenerator (real glossy highlights on floor, wood, chrome & mics!)
       const pmrem = new THREE.PMREMGenerator(renderer);
-      const envScene = new THREE.Scene();
-      envScene.background = new THREE.Color(0x2a241f);
-      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.6, 2.2) }));
-      pTop.position.set(0, 4, 0); pTop.rotation.x = Math.PI / 2; envScene.add(pTop);
-      const pSide = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.5, 1.8) }));
-      pSide.position.set(-5, 1.5, 0); pSide.rotation.y = Math.PI / 2; envScene.add(pSide);
-      const pBack = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 1.5, 0.5) }));
-      pBack.position.set(0, 1, -5); envScene.add(pBack);
-      scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+      const hdriCanvas = document.createElement("canvas");
+      hdriCanvas.width = 1024; hdriCanvas.height = 512;
+      const hctx = hdriCanvas.getContext("2d");
+      const hGrad = hctx.createLinearGradient(0, 0, 0, 512);
+      hGrad.addColorStop(0.0, "#3a3129");
+      hGrad.addColorStop(0.45, "#28211b");
+      hGrad.addColorStop(0.55, "#1f1914");
+      hGrad.addColorStop(1.0, "#120f0d");
+      hctx.fillStyle = hGrad;
+      hctx.fillRect(0, 0, 1024, 512);
+      // Twin overhead warm octabox softlights + warm ribalta horizon glow
+      function drawSoftGlow(cx, cy, rx, ry, colA, colB) {
+        hctx.save();
+        hctx.translate(cx, cy);
+        hctx.scale(1, ry / rx);
+        const g = hctx.createRadialGradient(0, 0, 2, 0, 0, rx);
+        g.addColorStop(0, colA); g.addColorStop(1, colB);
+        hctx.fillStyle = g;
+        hctx.beginPath(); hctx.arc(0, 0, rx, 0, Math.PI * 2); hctx.fill();
+        hctx.restore();
+      }
+      drawSoftGlow(360, 115, 130, 65, "rgba(255,244,225,0.95)", "rgba(255,244,225,0)");
+      drawSoftGlow(660, 115, 130, 65, "rgba(255,244,225,0.95)", "rgba(255,244,225,0)");
+      drawSoftGlow(512, 265, 220, 75, "rgba(255,140,60,0.45)", "rgba(255,140,60,0)");
+      drawSoftGlow(140, 230, 140, 80, "rgba(205,220,245,0.35)", "rgba(205,220,245,0)");
+      const hdriTex = new THREE.CanvasTexture(hdriCanvas);
+      hdriTex.mapping = THREE.EquirectangularReflectionMapping;
+      hdriTex.encoding = THREE.sRGBEncoding;
+      scene.environment = pmrem.fromEquirectangular(hdriTex).texture;
+      hdriTex.dispose();
       pmrem.dispose();
 
       // Start right inside the studio looking cleanly at the set so clients immediately see customization live!
@@ -618,6 +645,21 @@
       controls.minDistance = 0.35;
       controls.maxDistance = 12.5;
       controls.target.set(0.0, 1.04, -1.70);
+
+      // Cinematic Bloom Post-Processing (soft optical glow on LED ribaltas, shelf lamps, octaboxes & clock!)
+      let composer = null;
+      let bloomPass = null;
+      if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
+        composer = new THREE.EffectComposer(renderer);
+        composer.addPass(new THREE.RenderPass(scene, camera));
+        bloomPass = new THREE.UnrealBloomPass(
+          new THREE.Vector2(window.innerWidth, window.innerHeight),
+          0.26,  // tasteful subtle bloom strength
+          0.52,  // soft optical radius
+          0.90   // high threshold so only genuine studio lights & LEDs glow!
+        );
+        composer.addPass(bloomPass);
+      }
 
       // Lights
       const hemi = new THREE.HemisphereLight(0xfff4e6, 0x3a3026, 0.65);
@@ -1038,12 +1080,16 @@
         });
       });
 
-      // Snapshot HD
+      // Snapshot HD (renders through cinematic composer if active!)
+      function captureFrame() {
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
+        return renderer.domElement.toDataURL("image/png");
+      }
       document.getElementById("btn-snapshot").addEventListener("click", () => {
-        renderer.render(scene, camera);
         const a = document.createElement("a");
         a.download = `cenario-videofarm-${state.bg.toLowerCase()}.png`;
-        a.href = renderer.domElement.toDataURL("image/png");
+        a.href = captureFrame();
         a.click();
         showToast("Foto HD salva nos Downloads!");
       });
@@ -1113,10 +1159,9 @@
       document.getElementById("btn-cinema-sim").addEventListener("click", enterCinemaMode);
       document.getElementById("btn-cinema-exit").addEventListener("click", exitCinemaMode);
       document.getElementById("btn-cinema-snap").addEventListener("click", () => {
-        renderer.render(scene, camera);
         const a = document.createElement("a");
         a.download = `enquadramento-16x9-videofarm-${state.bg.toLowerCase()}.png`;
-        a.href = renderer.domElement.toDataURL("image/png");
+        a.href = captureFrame();
         a.click();
         showToast("Enquadramento 16:9 salvo nos Downloads!");
       });
@@ -1190,8 +1235,8 @@
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (obj.material) {
-                obj.material.envMapIntensity = 0.85;
-                if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_")) {
+                obj.material.envMapIntensity = 0.95;
+                if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_") || n.startsWith("Wall_") || n === "Room_Ceiling") {
                   obj.material.side = THREE.DoubleSide;
                 }
               }
@@ -1311,6 +1356,7 @@
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        if (composer) composer.setSize(window.innerWidth, window.innerHeight);
       });
 
       const clock = new THREE.Clock();
@@ -1345,7 +1391,8 @@
 
         controls.update();
         updateDollhouseWalls();
-        renderer.render(scene, camera);
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
 
         if (!dimsLayer.classList.contains("hidden")) {
           for (const d of dimEls) {
