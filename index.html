@@ -604,7 +604,8 @@
 
       // Rich Studio Equirectangular Reflection HDRI via PMREMGenerator (real glossy highlights on floor, wood, chrome & mics!)
       const pmrem = new THREE.PMREMGenerator(renderer);
-      new THREE.TextureLoader().load("env.jpg", (envTex) => {
+      const ASSET_V = "v6b";  // trocar a cada publicacao: GitHub Pages guarda arquivos em cache por 10 min
+      new THREE.TextureLoader().load("env.jpg?" + ASSET_V, (envTex) => {
         envTex.mapping = THREE.EquirectangularReflectionMapping;
         envTex.encoding = THREE.sRGBEncoding;
         scene.environment = pmrem.fromEquirectangular(envTex).texture;
@@ -1230,10 +1231,10 @@
         return m;
       }
       async function applyLightmaps(root) {
-        const data = await fetch("lightmaps.json").then((r) => r.json());
+        const data = await fetch("lightmaps.json?" + ASSET_V).then((r) => r.json());
         const tex = {};
         await Promise.all(Object.entries(data.groups).map(async ([key, g]) => {
-          const [main, rib] = await Promise.all([loadLmTex(g.main), loadLmTex(g.rib)]);
+          const [main, rib] = await Promise.all([loadLmTex(g.main + "?" + ASSET_V), loadLmTex(g.rib + "?" + ASSET_V)]);
           tex[key] = { main, rib, g };
         }));
         const cache = new Map();
@@ -1369,11 +1370,11 @@
         gltfLoader.parse(base64ToArrayBuffer(window.VIDEOFARM_GLB_BASE64), "", onGltfLoaded, console.error);
       } else {
         gltfLoader.load(
-          "studio_3d.glb",
+          "studio_3d.glb?" + ASSET_V,
           onGltfLoaded,
           (xhr) => {
             if (xhr.total) {
-              const pct = Math.round((xhr.loaded / xhr.total) * 100);
+              const pct = Math.min(99, Math.round((xhr.loaded / xhr.total) * 100));
               document.getElementById("loader-text").textContent = `Carregando Configurador 3D... ${pct}%`;
             }
           },
