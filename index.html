@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
@@ -316,11 +316,14 @@
       .sidebar { width: calc(100vw - 28px); max-width: 340px; }
       .cam-card, .hint-pill { display: none; }
     }
+    @media (max-width: 520px) {
+      .right-panel { top: 64px !important; }  /* nao sobrepor o botao Montar Cenario */
+    }
   </style>
 </head>
 <body>
   <div id="loader">
-    <div class="brand-logo"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
+    <img src="brand/logo-ui-escuro.png" alt="videofarm" style="height:46px;display:block;" />
     <div class="spinner"></div>
     <div id="loader-text" style="font-size:13px;color:rgba(255,255,255,0.72);">Carregando Configurador 3D...</div>
   </div>
@@ -355,7 +358,7 @@
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-header">
       <div>
-        <div class="brand-logo" style="font-size:20px;"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
+        <img src="brand/logo-ui-escuro.png" alt="videofarm" style="height:34px;display:block;margin:-6px 0 -4px -10px;" />
         <div class="sidebar-sub">Configurador 3D · 3,64m × 5,76m × 2,34m</div>
       </div>
       <button class="collapse-btn" id="btn-close-drawer" title="Ocultar painel">
@@ -373,6 +376,10 @@
           <button class="preset-chip" data-preset="ripado">Cimento + Ripado</button>
           <button class="preset-chip" data-preset="lounge">Lounge Talk Show</button>
           <button class="preset-chip" data-preset="solo">Solo / Aula Clean</button>
+          <button class="preset-chip" data-preset="entrevista">Entrevista a Dois</button>
+          <button class="preset-chip" data-preset="corporativo">Corporativo Claro</button>
+          <button class="preset-chip" data-preset="noturno">Talk Noturno</button>
+          <button class="preset-chip" data-preset="neon">Gamer / Tech</button>
         </div>
       </div>
 
@@ -548,6 +555,7 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/DRACOLoader.js"></script>
 
   <script>
     (function () {
@@ -587,7 +595,7 @@
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.80;
-      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.enabled = false;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
 
@@ -596,40 +604,16 @@
 
       // Rich Studio Equirectangular Reflection HDRI via PMREMGenerator (real glossy highlights on floor, wood, chrome & mics!)
       const pmrem = new THREE.PMREMGenerator(renderer);
-      const hdriCanvas = document.createElement("canvas");
-      hdriCanvas.width = 1024; hdriCanvas.height = 512;
-      const hctx = hdriCanvas.getContext("2d");
-      const hGrad = hctx.createLinearGradient(0, 0, 0, 512);
-      hGrad.addColorStop(0.0, "#3a3129");
-      hGrad.addColorStop(0.45, "#28211b");
-      hGrad.addColorStop(0.55, "#1f1914");
-      hGrad.addColorStop(1.0, "#120f0d");
-      hctx.fillStyle = hGrad;
-      hctx.fillRect(0, 0, 1024, 512);
-      // Twin overhead warm octabox softlights + warm ribalta horizon glow
-      function drawSoftGlow(cx, cy, rx, ry, colA, colB) {
-        hctx.save();
-        hctx.translate(cx, cy);
-        hctx.scale(1, ry / rx);
-        const g = hctx.createRadialGradient(0, 0, 2, 0, 0, rx);
-        g.addColorStop(0, colA); g.addColorStop(1, colB);
-        hctx.fillStyle = g;
-        hctx.beginPath(); hctx.arc(0, 0, rx, 0, Math.PI * 2); hctx.fill();
-        hctx.restore();
-      }
-      drawSoftGlow(360, 115, 130, 65, "rgba(255,244,225,0.95)", "rgba(255,244,225,0)");
-      drawSoftGlow(660, 115, 130, 65, "rgba(255,244,225,0.95)", "rgba(255,244,225,0)");
-      drawSoftGlow(512, 265, 220, 75, "rgba(255,140,60,0.45)", "rgba(255,140,60,0)");
-      drawSoftGlow(140, 230, 140, 80, "rgba(205,220,245,0.35)", "rgba(205,220,245,0)");
-      const hdriTex = new THREE.CanvasTexture(hdriCanvas);
-      hdriTex.mapping = THREE.EquirectangularReflectionMapping;
-      hdriTex.encoding = THREE.sRGBEncoding;
-      scene.environment = pmrem.fromEquirectangular(hdriTex).texture;
-      hdriTex.dispose();
-      pmrem.dispose();
+      new THREE.TextureLoader().load("env.jpg", (envTex) => {
+        envTex.mapping = THREE.EquirectangularReflectionMapping;
+        envTex.encoding = THREE.sRGBEncoding;
+        scene.environment = pmrem.fromEquirectangular(envTex).texture;
+        envTex.dispose();
+      });
 
       // Start right inside the studio cleanly in front of the table (never clipping any tripod!)
-      const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.05, 60);
+      const fovFor = (aspect) => (aspect < 0.8 ? 74 : 46);
+      const camera = new THREE.PerspectiveCamera(fovFor(window.innerWidth / window.innerHeight), window.innerWidth / window.innerHeight, 0.05, 60);
       camera.position.set(0.0, 1.40, 0.72);
 
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -642,7 +626,7 @@
 
       // Calibrated Studio Lighting (rich AgX-like contrast, warm tones, ZERO white blowout!)
       const hemi = new THREE.HemisphereLight(0xffe8cf, 0x1c1612, 0.22);
-      scene.add(hemi);
+      /* luz assada: scene.add(hemi); */
 
       const keyLight = new THREE.DirectionalLight(0xffe9ce, 0.44);
       keyLight.position.set(1.1, 4.4, 1.6);
@@ -652,18 +636,18 @@
       keyLight.shadow.camera.left = -4; keyLight.shadow.camera.right = 4;
       keyLight.shadow.camera.top = 4; keyLight.shadow.camera.bottom = -4;
       keyLight.shadow.bias = -0.0005;
-      scene.add(keyLight);
+      /* luz assada: scene.add(keyLight); */
 
       const fillBack = new THREE.PointLight(0xffe4c8, 0.26, 6.0, 2.0);
       fillBack.position.set(0, 2.10, 1.55);
-      scene.add(fillBack);
+      /* luz assada: scene.add(fillBack); */
 
       const octaboxLightL = new THREE.PointLight(0xffeedb, 0.36, 5.0, 2.0);
       octaboxLightL.position.set(-0.92, 1.98, 0.15);
-      scene.add(octaboxLightL);
+      /* luz assada: scene.add(octaboxLightL); */
       const octaboxLightR = new THREE.PointLight(0xffeedb, 0.36, 5.0, 2.0);
       octaboxLightR.position.set(0.92, 1.98, 0.15);
-      scene.add(octaboxLightR);
+      /* luz assada: scene.add(octaboxLightR); */
 
       // REAL UPWARD-FACING SPOTLIGHT RIBALTA BEAMS (smooth theatrical wash up the gray curtain & wall panels!)
       const uplights = [];
@@ -671,13 +655,13 @@
         const spot = new THREE.SpotLight(0xff6214, 2.2, 4.6, Math.PI * 0.34, 0.92, 2.0);
         spot.position.set(ux, 0.14, -2.54);
         spot.target.position.set(ux, 2.25, -2.82);
-        scene.add(spot);
-        scene.add(spot.target);
+        /* luz assada: scene.add(spot); */
+        /* luz assada: scene.add(spot.target); */
         uplights.push({ light: spot, factor: 1.0 });
 
         const bounce = new THREE.PointLight(0xff6214, 0.34, 3.0, 2.0);
         bounce.position.set(ux, 0.65, -2.42);
-        scene.add(bounce);
+        /* luz assada: scene.add(bounce); */
         uplights.push({ light: bounce, factor: 0.16 });
       });
 
@@ -946,6 +930,10 @@
 
         const ribOff = (state.ribalta === "OFF");
         const ribCol = ribOff ? new THREE.Color(0x000000) : new THREE.Color(state.ribalta);
+        LM.mainMul.value = state.mood === "dramatic" ? 0.55 : (state.mood === "bright" ? 1.3 : 1.0);
+        LM.ribColor.value.copy(ribCol).convertSRGBToLinear()
+          .multiplyScalar(ribOff ? 0 : (state.mood === "dramatic" ? 1.6 : (state.mood === "bright" ? 0.7 : 1.0)));
+        meshyMats.forEach((m) => { m.mat.envMapIntensity = m.base * LM.mainMul.value; });
         uplights.forEach((u) => {
           u.light.color.copy(ribCol);
           u.light.intensity = ribOff ? 0.0 : ribBaseInt * u.factor;
@@ -959,16 +947,6 @@
             }
           }
         });
-        if (curtainMesh && curtainMesh.material) {
-          if (ribOff) {
-            curtainMesh.material.emissive.setHex(0x000000);
-            curtainMesh.material.emissiveIntensity = 0.0;
-          } else {
-            curtainMesh.material.emissive.copy(ribCol);
-            // Gentle tint that keeps deep realistic shadow folds visible on the gray pleated curtain
-            curtainMesh.material.emissiveIntensity = state.mood === "dramatic" ? 0.12 : (state.mood === "bright" ? 0.06 : 0.09);
-          }
-        }
         syncUrl();
 
         // 7. Sync UI Controls
@@ -998,6 +976,10 @@
         premium: { bg: "BG_WOODSTONE_WIDE", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "CREAM", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "studio" },
         ripado:  { bg: "BG_CONCRETE_SLATS", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "studio" },
         lounge:  { bg: "BG_CURTAIN", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 3, seatStyle: "CREAM", table: "HALFMOON", shelves: "FULL", rug: "GRAY", tv: false, plants: true, mics: false, mood: "studio" },
+        entrevista:  { bg: "BG_CURTAIN", ribalta: "#2563eb", ribaltaName: "Azul Royal", seats: 2, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "studio" },
+        corporativo: { bg: "BG_LIGHTWOOD", ribalta: "#ffd89b", ribaltaName: "Branco Quente", seats: 3, seatStyle: "CREAM", table: "OVAL", shelves: "SIDE", rug: "GRAY", tv: true, plants: true, mics: true, mood: "bright" },
+        noturno:     { bg: "BG_WOODSTONE_NARROW", ribalta: "#8b5cf6", ribaltaName: "Roxo Violeta", seats: 3, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "dramatic" },
+        neon:        { bg: "BG_CONCRETE_SLATS", ribalta: "#06b6d4", ribaltaName: "Ciano Tech", seats: 2, seatStyle: "BLACK", table: "OVAL", shelves: "FULL", rug: "GRAY", tv: true, plants: false, mics: true, mood: "dramatic" },
         solo:    { bg: "BG_LIGHTWOOD", ribalta: "OFF", ribaltaName: "Desligada", seats: 1, seatStyle: "CREAM", table: "NONE", shelves: "NONE", rug: "GRAY", tv: false, plants: true, mics: false, mood: "bright" }
       };
 
@@ -1063,6 +1045,7 @@
           tex.encoding = THREE.sRGBEncoding;
           tex.flipY = false;
           tvScreenMesh.material.map = tex;
+          tvScreenMesh.userData.customLogo = true;
           tvScreenMesh.material.needsUpdate = true;
           showToast("Logo aplicada na TV 65\"!");
         });
@@ -1209,6 +1192,93 @@
         depthWrite: false
       });
 
+      // ===== Luz assada (Cycles) =====
+      const LM_GAIN = 0.07;      // calibra unidades do Cycles para a tela
+      const ENV_SPEC = 0.9;      // forca dos reflexos (o difuso vem todo do lightmap)
+      const RIB_GAIN = 1.4;
+      const MESHY_ENV = { chair: 3.2, prop: 6.0, plant: 2.6 };  // luz do panorama nos objetos do Meshy
+      const meshyMats = [];
+      const LM = { mainMul: { value: 1.0 }, ribColor: { value: new THREE.Color(0, 0, 0) } };
+      const lmLoader = new THREE.TextureLoader();
+      const LM_CHUNK_A = "irradiance += lightMapIrradiance;";
+      const LM_CHUNK_B = "iblIrradiance += getIBLIrradiance( geometry.normal );";
+      const LM_HAS_PI = THREE.ShaderChunk.lights_fragment_maps.includes("lightMapIrradiance *= PI");
+      if (!THREE.ShaderChunk.lights_fragment_maps.includes(LM_CHUNK_A) || !THREE.ShaderChunk.lights_fragment_maps.includes(LM_CHUNK_B)) {
+        console.error("lights_fragment_maps mudou nesta versao do three.js: lightmap da ribalta nao vai funcionar");
+      }
+      const LM_FRAG = THREE.ShaderChunk.lights_fragment_maps
+        .replace(LM_CHUNK_A, "irradiance += lightMapIrradiance * mainMul + texture2D( ribMap, vUv2 ).rgb * ribScale * ribColor;")
+        .replace(LM_CHUNK_B, "");
+      function loadLmTex(url) {
+        return new Promise((res, rej) => lmLoader.load(url, (t) => { t.flipY = false; t.encoding = THREE.sRGBEncoding; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; res(t); }, undefined, rej));
+      }
+      function makeBakedMaterial(src, t) {
+        const m = src.clone();
+        const k = (LM_HAS_PI ? 1.0 : Math.PI) * LM_GAIN;
+        m.lightMap = t.main;
+        m.lightMapIntensity = k * t.g.sMain;
+        m.envMapIntensity = ENV_SPEC;
+        const ribTex = t.rib, ribScale = k * t.g.sRib * RIB_GAIN;
+        m.onBeforeCompile = (sh) => {
+          sh.uniforms.ribMap = { value: ribTex };
+          sh.uniforms.ribScale = { value: ribScale };
+          sh.uniforms.ribColor = LM.ribColor;
+          sh.uniforms.mainMul = LM.mainMul;
+          sh.fragmentShader = "uniform sampler2D ribMap;\nuniform float ribScale;\nuniform vec3 ribColor;\nuniform float mainMul;\n" +
+            sh.fragmentShader.replace("#include <lights_fragment_maps>", LM_FRAG);
+        };
+        return m;
+      }
+      async function applyLightmaps(root) {
+        const data = await fetch("lightmaps.json").then((r) => r.json());
+        const tex = {};
+        await Promise.all(Object.entries(data.groups).map(async ([key, g]) => {
+          const [main, rib] = await Promise.all([loadLmTex(g.main), loadLmTex(g.rib)]);
+          tex[key] = { main, rib, g };
+        }));
+        const cache = new Map();
+        let count = 0, missing = 0;
+        root.traverse((obj) => {
+          if (!obj.isMesh || obj.material === aoContactMat || obj.material.isMeshBasicMaterial) return;
+          // Malhas do Meshy (poltrona, planta, PodMic, tigela) sao densas demais para lightmap: usam a luz do panorama da sala.
+          if (/Meshy|_PLANT_(Top|Mid|S3)$|^MOD_FLOORPLANT_[LR]_Mesh$/.test(obj.name)) {
+            const base = /Chair/.test(obj.name) ? MESHY_ENV.chair : (/PodMic|Bowl/.test(obj.name) ? MESHY_ENV.prop : MESHY_ENV.plant);
+            meshyMats.push({ mat: obj.material, base });
+            return;
+          }
+          const key = data.objects[obj.name] || (obj.parent && data.objects[obj.parent.name]);
+          if (!key) return;
+          if (!obj.geometry.attributes.uv2) { missing++; return; }
+          const ck = obj.material.uuid + "|" + key;
+          if (!cache.has(ck)) cache.set(ck, makeBakedMaterial(obj.material, tex[key]));
+          obj.material = cache.get(ck);
+          obj.castShadow = obj.receiveShadow = false;
+          count++;
+        });
+        console.log(`luz assada: ${count} malhas, ${missing} sem uv2`);
+      }
+
+      // Tela da TV com a logo oficial (G:\videofarm ID), desenhada em canvas 16:9
+      function paintTvLogo(mesh) {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas"); c.width = 1920; c.height = 1080;
+          const g = c.getContext("2d");
+          const bg = g.createRadialGradient(960, 480, 80, 960, 540, 1150);
+          bg.addColorStop(0, "#f7f9fd"); bg.addColorStop(1, "#d6dfee");
+          g.fillStyle = bg; g.fillRect(0, 0, 1920, 1080);
+          const w = 1920 * 0.56, h = w * img.height / img.width;
+          g.drawImage(img, (1920 - w) / 2, (1080 - h) / 2, w, h);
+          const tex = new THREE.CanvasTexture(c);
+          tex.encoding = THREE.sRGBEncoding; tex.flipY = false; tex.anisotropy = 8;
+          if (mesh.material.map === mesh.userData.logoMap || !mesh.userData.customLogo) {
+            mesh.material.map = tex; mesh.material.needsUpdate = true;
+          }
+          mesh.userData.logoMap = tex;
+        };
+        img.src = "brand/logo-cor-transparente.png";
+      }
+
       function onGltfLoaded(gltf) {
         const root = gltf.scene;
         root.traverse((obj) => {
@@ -1243,7 +1313,7 @@
             }
           }
 
-          if (n === "MOD_TV_Screen") tvScreenMesh = obj;
+          if (n === "MOD_TV_Screen") { tvScreenMesh = obj; paintTvLogo(obj); }
           if (n === "BG_CURTAIN_Pleats") curtainMesh = obj;
           if (n.startsWith("RIBALTA_LED_")) ribaltaLedMeshes.push(obj);
           if (n.startsWith("Camera_Center")) centerCamNodes.push(obj);
@@ -1283,13 +1353,18 @@
           if (n.startsWith("Door_") || n.startsWith("Back_") || n === "Baseboard_S") wallAttachments.south.push(obj);
         });
 
-        scene.add(root);
-        applyState();
-        updateDollhouseWalls();
-        loaderEl.classList.add("done");
+        applyLightmaps(root).catch((e) => console.error("lightmaps", e)).then(() => {
+          scene.add(root);
+          applyState();
+          updateDollhouseWalls();
+          loaderEl.classList.add("done");
+        });
       }
 
       const gltfLoader = new THREE.GLTFLoader();
+      const dracoLoader = new THREE.DRACOLoader();
+      dracoLoader.setDecoderPath("https://www.gstatic.com/draco/versioned/decoders/1.5.5/");
+      gltfLoader.setDRACOLoader(dracoLoader);
       if (window.VIDEOFARM_GLB_BASE64) {
         gltfLoader.parse(base64ToArrayBuffer(window.VIDEOFARM_GLB_BASE64), "", onGltfLoaded, console.error);
       } else {
@@ -1355,6 +1430,7 @@
 
       window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
+        camera.fov = fovFor(camera.aspect);
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
