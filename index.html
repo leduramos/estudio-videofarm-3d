@@ -504,9 +504,9 @@
       <div class="cfg-section">
         <div class="cfg-label"><span>Clima de Iluminação</span></div>
         <div class="seg-group" data-control="mood">
-          <button class="seg-btn active" data-val="warm">Gravação</button>
-          <button class="seg-btn" data-val="bright">Neutra</button>
-          <button class="seg-btn" data-val="cinematic">Cênica</button>
+          <button class="seg-btn active" data-val="studio">Estúdio (Real)</button>
+          <button class="seg-btn" data-val="dramatic">Dramático</button>
+          <button class="seg-btn" data-val="bright">Claro</button>
         </div>
       </div>
     </div>
@@ -586,13 +586,13 @@
         openDrawerBtn.classList.remove("hidden");
       }
 
-      // Renderer
+      // Renderer (calibrated ACES Filmic exposure for rich photographic textures — zero blowout!)
       const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 0.88;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
@@ -634,9 +634,9 @@
       hdriTex.dispose();
       pmrem.dispose();
 
-      // Start right inside the studio looking cleanly at the set so clients immediately see customization live!
+      // Start right inside the studio cleanly in front of the table (never clipping any tripod!)
       const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.05, 60);
-      camera.position.set(0.0, 1.44, 0.92);
+      camera.position.set(0.0, 1.40, 0.72);
 
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
@@ -644,9 +644,9 @@
       controls.maxPolarAngle = Math.PI * 0.82;
       controls.minDistance = 0.35;
       controls.maxDistance = 12.5;
-      controls.target.set(0.0, 1.04, -1.70);
+      controls.target.set(0.0, 1.02, -1.72);
 
-      // Cinematic Bloom Post-Processing (soft optical glow on LED ribaltas, shelf lamps, octaboxes & clock!)
+      // Subtle Cinematic Bloom (high threshold 1.05 so ONLY LEDs/lamps bloom — wood, stone & TV stay 100% crisp!)
       let composer = null;
       let bloomPass = null;
       if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
@@ -654,19 +654,19 @@
         composer.addPass(new THREE.RenderPass(scene, camera));
         bloomPass = new THREE.UnrealBloomPass(
           new THREE.Vector2(window.innerWidth, window.innerHeight),
-          0.26,  // tasteful subtle bloom strength
-          0.52,  // soft optical radius
-          0.90   // high threshold so only genuine studio lights & LEDs glow!
+          0.18,  // crisp subtle studio bloom
+          0.42,  // tight optical radius
+          1.05   // strictly above 1.0 so diffuse textures NEVER wash out!
         );
         composer.addPass(bloomPass);
       }
 
-      // Lights
-      const hemi = new THREE.HemisphereLight(0xfff4e6, 0x3a3026, 0.65);
+      // Calibrated Studio Lighting (balanced exposure & physically-based falloff for true rich textures!)
+      const hemi = new THREE.HemisphereLight(0xfff1e0, 0x26201a, 0.28);
       scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xfff2e0, 1.25);
-      keyLight.position.set(1.2, 4.6, 1.8);
+      const keyLight = new THREE.DirectionalLight(0xfff0dc, 0.52);
+      keyLight.position.set(1.1, 4.4, 1.6);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.width = 2048; keyLight.shadow.mapSize.height = 2048;
       keyLight.shadow.camera.near = 0.5; keyLight.shadow.camera.far = 14;
@@ -675,32 +675,31 @@
       keyLight.shadow.bias = -0.0005;
       scene.add(keyLight);
 
-      const fillBack = new THREE.PointLight(0xfff0dc, 0.78, 8.0, 1.6);
-      fillBack.position.set(0, 2.15, 1.3);
+      const fillBack = new THREE.PointLight(0xffeeda, 0.32, 6.5, 2.0);
+      fillBack.position.set(0, 2.10, 1.45);
       scene.add(fillBack);
 
-      const octaboxLightL = new THREE.PointLight(0xfff7ec, 0.72, 6.5, 1.5);
-      octaboxLightL.position.set(-0.88, 1.98, 0.25);
+      const octaboxLightL = new THREE.PointLight(0xfff4e6, 0.56, 5.5, 2.0);
+      octaboxLightL.position.set(-0.88, 1.96, 0.20);
       scene.add(octaboxLightL);
-      const octaboxLightR = new THREE.PointLight(0xfff7ec, 0.72, 6.5, 1.5);
-      octaboxLightR.position.set(0.88, 1.98, 0.25);
+      const octaboxLightR = new THREE.PointLight(0xfff4e6, 0.56, 5.5, 2.0);
+      octaboxLightR.position.set(0.88, 1.96, 0.20);
       scene.add(octaboxLightR);
 
-      // REAL UPWARD-FACING SPOTLIGHT RIBALTA BEAMS (paints gray curtain & wall panels from floor up!)
+      // REAL UPWARD-FACING SPOTLIGHT RIBALTA BEAMS (smooth gradient up the gray curtain & wall panels without clipping!)
       const uplights = [];
       [-1.08, 0.0, 1.08].forEach((ux) => {
-        const spot = new THREE.SpotLight(0xff6214, 4.2, 5.2, Math.PI * 0.36, 0.82, 1.35);
-        spot.position.set(ux, 0.14, -2.56);
-        spot.target.position.set(ux, 2.25, -2.80);
+        const spot = new THREE.SpotLight(0xff6214, 2.4, 4.8, Math.PI * 0.34, 0.90, 2.0);
+        spot.position.set(ux, 0.14, -2.54);
+        spot.target.position.set(ux, 2.25, -2.82);
         scene.add(spot);
         scene.add(spot.target);
         uplights.push({ light: spot, factor: 1.0 });
 
-        // Soft bounce fill to blend the theatrical ribalta glow across pleated folds
-        const bounce = new THREE.PointLight(0xff6214, 1.15, 3.8, 1.6);
-        bounce.position.set(ux, 0.72, -2.42);
+        const bounce = new THREE.PointLight(0xff6214, 0.42, 3.2, 2.0);
+        bounce.position.set(ux, 0.68, -2.42);
         scene.add(bounce);
-        uplights.push({ light: bounce, factor: 0.30 });
+        uplights.push({ light: bounce, factor: 0.18 });
       });
 
       const grid = new THREE.GridHelper(14, 28, 0x2e3444, 0x1b1f29);
@@ -745,12 +744,13 @@
       };
       const walls = { ceiling: null, north: null, south: null, west: null, east: null };
       const wallAttachments = { west: [], east: [], south: [], ceiling: [] };
+      const centerCamNodes = [];
       const ribaltaLedMeshes = [];
       let curtainMesh = null;
       let tvScreenMesh = null;
       let dollhouseMode = false;
 
-      // Configurator State (automatically synced with shareable URL parameters!)
+      // Configurator State (default mood = "studio" — rich real colors, zero blowout!)
       const state = {
         bg: "BG_CURTAIN",
         seats: 4,
@@ -762,7 +762,7 @@
         plants: true,
         mics: true,
         dims: true,
-        mood: "warm",
+        mood: "studio",
         ribalta: "#ff6214",
         ribaltaName: "Laranja Âmbar"
       };
@@ -780,7 +780,10 @@
           if (q.has("tv")) state.tv = q.get("tv") === "1";
           if (q.has("plants")) state.plants = q.get("plants") === "1";
           if (q.has("mics")) state.mics = q.get("mics") === "1";
-          if (q.has("mood")) state.mood = q.get("mood");
+          if (q.has("mood")) {
+            const mv = q.get("mood");
+            state.mood = mv === "warm" ? "studio" : (mv === "cinematic" ? "dramatic" : mv);
+          }
           if (q.has("rib")) {
             const rv = q.get("rib");
             state.ribalta = rv === "OFF" ? "OFF" : (rv.startsWith("#") ? rv : "#" + rv);
@@ -937,23 +940,32 @@
           }
         }
 
-        // 6. Lighting Mood + Ribalta LED Wash (SpotLights painting the gray curtain & backdrop panels!)
-        let ribBaseInt = 4.2;
-        if (state.mood === "warm") {
-          renderer.toneMappingExposure = 1.14;
-          hemi.intensity = 0.62; keyLight.intensity = 1.18; keyLight.color.setHex(0xfff2e0);
-          fillBack.intensity = 0.72; octaboxLightL.intensity = 0.72; octaboxLightR.intensity = 0.72;
-          ribBaseInt = 4.4;
-        } else if (state.mood === "bright") {
-          renderer.toneMappingExposure = 1.26;
-          hemi.intensity = 0.94; keyLight.intensity = 1.40; keyLight.color.setHex(0xffffff);
-          fillBack.intensity = 1.00; octaboxLightL.intensity = 0.88; octaboxLightR.intensity = 0.88;
-          ribBaseInt = 2.6;
+        // 6. Calibrated Lighting Moods + Ribalta LED Wash (ALL 3 moods crisp, rich textures, zero blowout!)
+        let ribBaseInt = 2.4;
+        if (state.mood === "studio") {
+          // Real studio cinematic balance (rich oak, travertine, concrete & leather colors!)
+          renderer.toneMappingExposure = 0.88;
+          hemi.intensity = 0.28;
+          keyLight.intensity = 0.50; keyLight.color.setHex(0xffebd4);
+          fillBack.intensity = 0.32;
+          octaboxLightL.intensity = 0.56; octaboxLightR.intensity = 0.56;
+          ribBaseInt = 2.45;
+        } else if (state.mood === "dramatic") {
+          // High-contrast moody podcast look with bold ribalta color wash
+          renderer.toneMappingExposure = 0.80;
+          hemi.intensity = 0.14;
+          keyLight.intensity = 0.34; keyLight.color.setHex(0xffdfc0);
+          fillBack.intensity = 0.18;
+          octaboxLightL.intensity = 0.48; octaboxLightR.intensity = 0.48;
+          ribBaseInt = 3.20;
         } else {
-          renderer.toneMappingExposure = 1.02;
-          hemi.intensity = 0.24; keyLight.intensity = 0.64; keyLight.color.setHex(0xffdfc2);
-          fillBack.intensity = 0.30; octaboxLightL.intensity = 0.82; octaboxLightR.intensity = 0.82;
-          ribBaseInt = 6.2;
+          // Bright inspection lighting (clean & even, still calibrated with ZERO texture blowout!)
+          renderer.toneMappingExposure = 0.98;
+          hemi.intensity = 0.48;
+          keyLight.intensity = 0.68; keyLight.color.setHex(0xfffaf2);
+          fillBack.intensity = 0.48;
+          octaboxLightL.intensity = 0.62; octaboxLightR.intensity = 0.62;
+          ribBaseInt = 1.65;
         }
 
         const ribOff = (state.ribalta === "OFF");
@@ -967,7 +979,7 @@
             m.material.color.copy(ribOff ? new THREE.Color(0x1e2026) : ribCol);
             if (m.material.emissive) {
               m.material.emissive.copy(ribCol);
-              m.material.emissiveIntensity = ribOff ? 0.0 : 3.4;
+              m.material.emissiveIntensity = ribOff ? 0.0 : 2.6;
             }
           }
         });
@@ -977,7 +989,8 @@
             curtainMesh.material.emissiveIntensity = 0.0;
           } else {
             curtainMesh.material.emissive.copy(ribCol);
-            curtainMesh.material.emissiveIntensity = state.mood === "cinematic" ? 0.24 : (state.mood === "bright" ? 0.11 : 0.18);
+            // Gentle tint that keeps deep realistic shadow folds visible on the gray pleated curtain
+            curtainMesh.material.emissiveIntensity = state.mood === "dramatic" ? 0.12 : (state.mood === "bright" ? 0.06 : 0.09);
           }
         }
         syncUrl();
@@ -1003,12 +1016,12 @@
         dimsLayer.classList.toggle("hidden", !state.dims);
       }
 
-      // Presets
+      // Presets (all using calibrated crisp "studio" lighting!)
       const PRESETS = {
-        classic: { bg: "BG_CURTAIN", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "warm" },
-        premium: { bg: "BG_WOODSTONE_WIDE", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "CREAM", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "warm" },
-        ripado:  { bg: "BG_CONCRETE_SLATS", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "warm" },
-        lounge:  { bg: "BG_CURTAIN", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 3, seatStyle: "CREAM", table: "HALFMOON", shelves: "FULL", rug: "GRAY", tv: false, plants: true, mics: false, mood: "warm" },
+        classic: { bg: "BG_CURTAIN", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "studio" },
+        premium: { bg: "BG_WOODSTONE_WIDE", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "CREAM", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "studio" },
+        ripado:  { bg: "BG_CONCRETE_SLATS", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "studio" },
+        lounge:  { bg: "BG_CURTAIN", ribalta: "#ff6214", ribaltaName: "Laranja Âmbar", seats: 3, seatStyle: "CREAM", table: "HALFMOON", shelves: "FULL", rug: "GRAY", tv: false, plants: true, mics: false, mood: "studio" },
         solo:    { bg: "BG_LIGHTWOOD", ribalta: "OFF", ribaltaName: "Desligada", seats: 1, seatStyle: "CREAM", table: "NONE", shelves: "NONE", rug: "GRAY", tv: false, plants: true, mics: false, mood: "bright" }
       };
 
@@ -1099,7 +1112,7 @@
         const tableMap = { OVAL: "Mesa Oval Podcast", HALFMOON: "Mesa Meia-Lua (Lounge)", NONE: "Sem Mesa" };
         const shelfMap = { NONE: "Sem Estantes", SIDE: "2 Estantes Laterais", FULL: "Estante Contínua (4 Módulos)" };
         const rugMap = { OLIVE: "Tapete Oliva", GRAY: "Tapete Cinza Geométrico", NONE: "Sem Tapete" };
-        const moodMap = { warm: "Gravação (Quente)", bright: "Neutra", cinematic: "Cênica (Podcast)" };
+        const moodMap = { studio: "Estúdio (Real)", dramatic: "Dramático (Podcast)", bright: "Claro" };
         const summary = [
           "🎬 *Configuração de Cenário — Estúdio Videofarm*",
           `• Fundo: ${BG_LABELS[state.bg]}`,
@@ -1235,7 +1248,11 @@
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (obj.material) {
-                obj.material.envMapIntensity = 0.95;
+                // Controlled PBR env reflection (prevents milky glare over wood, leather & stone!)
+                obj.material.envMapIntensity = 0.42;
+                if (n === "MOD_TV_Screen") {
+                  obj.material.emissiveIntensity = 0.88; // crisp legible logo without white blowout!
+                }
                 if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_") || n.startsWith("Wall_") || n === "Room_Ceiling") {
                   obj.material.side = THREE.DoubleSide;
                 }
@@ -1246,6 +1263,7 @@
           if (n === "MOD_TV_Screen") tvScreenMesh = obj;
           if (n === "BG_CURTAIN_Pleats") curtainMesh = obj;
           if (n.startsWith("RIBALTA_LED_")) ribaltaLedMeshes.push(obj);
+          if (n.startsWith("Camera_Center")) centerCamNodes.push(obj);
 
           // Register modular groups
           if (n.startsWith("BG_CURTAIN")) registry.bgs.BG_CURTAIN.push(obj);
@@ -1308,10 +1326,10 @@
         );
       }
 
-      // Camera Presets
+      // Camera Presets (camera1 cleanly in FRONT of center tripod lens at Z=1.22 — zero obstruction!)
       const CAM_PRESETS = {
-        front:     { pos: [0.0, 1.44, 0.92], target: [0.0, 1.04, -1.70], dollhouse: false },
-        camera1:   { pos: [0.0, 1.48, 1.75], target: [0.0, 1.08, -1.55], dollhouse: false },
+        front:     { pos: [0.0, 1.40, 0.72], target: [0.0, 1.02, -1.72], dollhouse: false },
+        camera1:   { pos: [0.0, 1.34, 1.22], target: [0.0, 1.04, -1.68], dollhouse: false },
         dollhouse: { pos: [4.1, 3.5, 4.3], target: [0.0, 0.92, -0.10], dollhouse: true },
         backstage: { pos: [-0.30, 1.52, -0.40], target: [0.48, 1.15, 2.55], dollhouse: false },
         top:       { pos: [0.0, 7.2, 0.01], target: [0.0, 0.0, 0.0], dollhouse: true }
@@ -1391,6 +1409,12 @@
 
         controls.update();
         updateDollhouseWalls();
+        // Auto-hide center tripod camera if viewer moves right over/near it so it NEVER blocks the lens view!
+        if (centerCamNodes.length > 0) {
+          const distCenterCam = Math.hypot(camera.position.x - 0.0, camera.position.z - 1.62);
+          const hideCam = (!dollhouseMode && distCenterCam < 0.75);
+          for (const cn of centerCamNodes) cn.visible = !hideCam;
+        }
         if (composer) composer.render();
         else renderer.render(scene, camera);
 
