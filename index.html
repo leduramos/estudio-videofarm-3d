@@ -544,16 +544,10 @@
 
   <div class="hint-pill">Arraste para girar 3D · Scroll: Zoom · WASD: Andar pela sala</div>
 
-  <!-- Three.js Classic UMD + Cinematic Bloom Post-Processing -->
+  <!-- Three.js Classic UMD (Direct WebGL MSAA + True ACESFilmicToneMapping + sRGBEncoding!) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/shaders/CopyShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/EffectComposer.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/RenderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/ShaderPass.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 
   <script>
     (function () {
@@ -586,13 +580,13 @@
         openDrawerBtn.classList.remove("hidden");
       }
 
-      // Renderer (calibrated ACES Filmic exposure for rich photographic textures — zero blowout!)
+      // Renderer (direct native MSAA + true ACESFilmicToneMapping + sRGBEncoding — rich photographic colors!)
       const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.88;
+      renderer.toneMappingExposure = 0.80;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
@@ -646,26 +640,11 @@
       controls.maxDistance = 12.5;
       controls.target.set(0.0, 1.02, -1.72);
 
-      // Subtle Cinematic Bloom (high threshold 1.05 so ONLY LEDs/lamps bloom — wood, stone & TV stay 100% crisp!)
-      let composer = null;
-      let bloomPass = null;
-      if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass) {
-        composer = new THREE.EffectComposer(renderer);
-        composer.addPass(new THREE.RenderPass(scene, camera));
-        bloomPass = new THREE.UnrealBloomPass(
-          new THREE.Vector2(window.innerWidth, window.innerHeight),
-          0.18,  // crisp subtle studio bloom
-          0.42,  // tight optical radius
-          1.05   // strictly above 1.0 so diffuse textures NEVER wash out!
-        );
-        composer.addPass(bloomPass);
-      }
-
-      // Calibrated Studio Lighting (balanced exposure & physically-based falloff for true rich textures!)
-      const hemi = new THREE.HemisphereLight(0xfff1e0, 0x26201a, 0.28);
+      // Calibrated Studio Lighting (rich AgX-like contrast, warm tones, ZERO white blowout!)
+      const hemi = new THREE.HemisphereLight(0xffe8cf, 0x1c1612, 0.22);
       scene.add(hemi);
 
-      const keyLight = new THREE.DirectionalLight(0xfff0dc, 0.52);
+      const keyLight = new THREE.DirectionalLight(0xffe9ce, 0.44);
       keyLight.position.set(1.1, 4.4, 1.6);
       keyLight.castShadow = true;
       keyLight.shadow.mapSize.width = 2048; keyLight.shadow.mapSize.height = 2048;
@@ -675,31 +654,31 @@
       keyLight.shadow.bias = -0.0005;
       scene.add(keyLight);
 
-      const fillBack = new THREE.PointLight(0xffeeda, 0.32, 6.5, 2.0);
-      fillBack.position.set(0, 2.10, 1.45);
+      const fillBack = new THREE.PointLight(0xffe4c8, 0.26, 6.0, 2.0);
+      fillBack.position.set(0, 2.10, 1.55);
       scene.add(fillBack);
 
-      const octaboxLightL = new THREE.PointLight(0xfff4e6, 0.56, 5.5, 2.0);
-      octaboxLightL.position.set(-0.88, 1.96, 0.20);
+      const octaboxLightL = new THREE.PointLight(0xffeedb, 0.36, 5.0, 2.0);
+      octaboxLightL.position.set(-0.92, 1.98, 0.15);
       scene.add(octaboxLightL);
-      const octaboxLightR = new THREE.PointLight(0xfff4e6, 0.56, 5.5, 2.0);
-      octaboxLightR.position.set(0.88, 1.96, 0.20);
+      const octaboxLightR = new THREE.PointLight(0xffeedb, 0.36, 5.0, 2.0);
+      octaboxLightR.position.set(0.92, 1.98, 0.15);
       scene.add(octaboxLightR);
 
-      // REAL UPWARD-FACING SPOTLIGHT RIBALTA BEAMS (smooth gradient up the gray curtain & wall panels without clipping!)
+      // REAL UPWARD-FACING SPOTLIGHT RIBALTA BEAMS (smooth theatrical wash up the gray curtain & wall panels!)
       const uplights = [];
       [-1.08, 0.0, 1.08].forEach((ux) => {
-        const spot = new THREE.SpotLight(0xff6214, 2.4, 4.8, Math.PI * 0.34, 0.90, 2.0);
+        const spot = new THREE.SpotLight(0xff6214, 2.2, 4.6, Math.PI * 0.34, 0.92, 2.0);
         spot.position.set(ux, 0.14, -2.54);
         spot.target.position.set(ux, 2.25, -2.82);
         scene.add(spot);
         scene.add(spot.target);
         uplights.push({ light: spot, factor: 1.0 });
 
-        const bounce = new THREE.PointLight(0xff6214, 0.42, 3.2, 2.0);
-        bounce.position.set(ux, 0.68, -2.42);
+        const bounce = new THREE.PointLight(0xff6214, 0.34, 3.0, 2.0);
+        bounce.position.set(ux, 0.65, -2.42);
         scene.add(bounce);
-        uplights.push({ light: bounce, factor: 0.18 });
+        uplights.push({ light: bounce, factor: 0.16 });
       });
 
       const grid = new THREE.GridHelper(14, 28, 0x2e3444, 0x1b1f29);
@@ -940,32 +919,29 @@
           }
         }
 
-        // 6. Calibrated Lighting Moods + Ribalta LED Wash (ALL 3 moods crisp, rich textures, zero blowout!)
-        let ribBaseInt = 2.4;
+        // 6. Calibrated Lighting Moods + Ribalta LED Wash (True ACES Filmic, rich photographic textures, ZERO blowout!)
+        let ribBaseInt = 2.2;
         if (state.mood === "studio") {
-          // Real studio cinematic balance (rich oak, travertine, concrete & leather colors!)
-          renderer.toneMappingExposure = 0.88;
-          hemi.intensity = 0.28;
-          keyLight.intensity = 0.50; keyLight.color.setHex(0xffebd4);
-          fillBack.intensity = 0.32;
-          octaboxLightL.intensity = 0.56; octaboxLightR.intensity = 0.56;
-          ribBaseInt = 2.45;
-        } else if (state.mood === "dramatic") {
-          // High-contrast moody podcast look with bold ribalta color wash
           renderer.toneMappingExposure = 0.80;
-          hemi.intensity = 0.14;
-          keyLight.intensity = 0.34; keyLight.color.setHex(0xffdfc0);
-          fillBack.intensity = 0.18;
-          octaboxLightL.intensity = 0.48; octaboxLightR.intensity = 0.48;
-          ribBaseInt = 3.20;
+          hemi.intensity = 0.22;
+          keyLight.intensity = 0.42; keyLight.color.setHex(0xffe8ce);
+          fillBack.intensity = 0.26;
+          octaboxLightL.intensity = 0.36; octaboxLightR.intensity = 0.36;
+          ribBaseInt = 2.25;
+        } else if (state.mood === "dramatic") {
+          renderer.toneMappingExposure = 0.72;
+          hemi.intensity = 0.10;
+          keyLight.intensity = 0.28; keyLight.color.setHex(0xffdcba);
+          fillBack.intensity = 0.16;
+          octaboxLightL.intensity = 0.32; octaboxLightR.intensity = 0.32;
+          ribBaseInt = 3.00;
         } else {
-          // Bright inspection lighting (clean & even, still calibrated with ZERO texture blowout!)
-          renderer.toneMappingExposure = 0.98;
-          hemi.intensity = 0.48;
-          keyLight.intensity = 0.68; keyLight.color.setHex(0xfffaf2);
-          fillBack.intensity = 0.48;
-          octaboxLightL.intensity = 0.62; octaboxLightR.intensity = 0.62;
-          ribBaseInt = 1.65;
+          renderer.toneMappingExposure = 0.94;
+          hemi.intensity = 0.40;
+          keyLight.intensity = 0.56; keyLight.color.setHex(0xfff8ee);
+          fillBack.intensity = 0.38;
+          octaboxLightL.intensity = 0.42; octaboxLightR.intensity = 0.42;
+          ribBaseInt = 1.45;
         }
 
         const ribOff = (state.ribalta === "OFF");
@@ -1087,16 +1063,14 @@
           tex.encoding = THREE.sRGBEncoding;
           tex.flipY = false;
           tvScreenMesh.material.map = tex;
-          tvScreenMesh.material.emissiveMap = tex;
           tvScreenMesh.material.needsUpdate = true;
           showToast("Logo aplicada na TV 65\"!");
         });
       });
 
-      // Snapshot HD (renders through cinematic composer if active!)
+      // Snapshot HD
       function captureFrame() {
-        if (composer) composer.render();
-        else renderer.render(scene, camera);
+        renderer.render(scene, camera);
         return renderer.domElement.toDataURL("image/png");
       }
       document.getElementById("btn-snapshot").addEventListener("click", () => {
@@ -1248,13 +1222,22 @@
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (obj.material) {
-                // Controlled PBR env reflection (prevents milky glare over wood, leather & stone!)
-                obj.material.envMapIntensity = 0.42;
-                if (n === "MOD_TV_Screen") {
-                  obj.material.emissiveIntensity = 0.88; // crisp legible logo without white blowout!
-                }
-                if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_") || n.startsWith("Wall_") || n === "Room_Ceiling") {
-                  obj.material.side = THREE.DoubleSide;
+                // Anti-glare broadcast screens (ZERO white light reflection blobs on TV, Return TV & LED Clock!)
+                if (n === "MOD_TV_Screen" || n === "Back_ReturnTV_Screen" || n === "Prod_Monitor_Screen" || n === "Back_LEDClock_Face") {
+                  const origMap = obj.material.map || obj.material.emissiveMap;
+                  obj.material = new THREE.MeshBasicMaterial({
+                    map: origMap,
+                    color: n === "MOD_TV_Screen" ? new THREE.Color(0xf2f4f8) : new THREE.Color(0xffffff),
+                    toneMapped: false
+                  });
+                } else {
+                  obj.material.envMapIntensity = 0.28;
+                  if (n === "MOD_TABLE_OVAL_Top") {
+                    obj.material.roughness = 0.44; // satin honey-oak wood without harsh white glare!
+                  }
+                  if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_") || n.startsWith("Wall_") || n === "Room_Ceiling") {
+                    obj.material.side = THREE.DoubleSide;
+                  }
                 }
               }
             }
@@ -1374,7 +1357,6 @@
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
-        if (composer) composer.setSize(window.innerWidth, window.innerHeight);
       });
 
       const clock = new THREE.Clock();
@@ -1415,8 +1397,7 @@
           const hideCam = (!dollhouseMode && distCenterCam < 0.75);
           for (const cn of centerCamNodes) cn.visible = !hideCam;
         }
-        if (composer) composer.render();
-        else renderer.render(scene, camera);
+        renderer.render(scene, camera);
 
         if (!dimsLayer.classList.contains("hidden")) {
           for (const d of dimEls) {
