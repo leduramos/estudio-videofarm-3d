@@ -3,49 +3,46 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Tour 3D Interativo — Estúdio Videofarm</title>
-  <meta name="description" content="Explore o estúdio de podcast da Videofarm em 3D real (3,64m × 5,76m × 2,34m) com troca ao vivo entre Cenário Podcast e Lounge." />
-  <meta property="og:title" content="Tour 3D Interativo — Estúdio Videofarm" />
-  <meta property="og:description" content="Maquete 3D navegável do estúdio (3,64m × 5,76m) com troca de cenários ao vivo e simulação de logo na TV." />
+  <title>Configurador &amp; Tour 3D — Estúdio Videofarm</title>
+  <meta name="description" content="Monte seu cenário personalizado em 3D real no estúdio de podcast da Videofarm: escolha placas de fundo, cadeiras, quantidade de lugares, TV, estantes, plantas e iluminação." />
+  <meta property="og:title" content="Monte seu Cenário 3D — Estúdio Videofarm" />
+  <meta property="og:description" content="Personalize fundo, cadeiras (1 a 4), TV com sua logo, estantes, plantas e iluminação em 3D real." />
   <meta property="og:type" content="website" />
   <style>
     :root {
       --bg: #0f1116;
-      --glass: rgba(15, 17, 23, 0.78);
-      --glass-strong: rgba(13, 15, 21, 0.90);
-      --border: rgba(255, 255, 255, 0.14);
+      --glass: rgba(14, 16, 22, 0.82);
+      --glass-strong: rgba(12, 14, 20, 0.93);
+      --border: rgba(255, 255, 255, 0.13);
+      --border-strong: rgba(255, 255, 255, 0.24);
       --accent: #ef5a47;
       --accent-soft: rgba(239, 90, 71, 0.22);
       --text: #f5f6f8;
-      --muted: rgba(245, 246, 248, 0.68);
+      --muted: rgba(245, 246, 248, 0.65);
       --radius: 16px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: radial-gradient(circle at 50% 35%, #232834 0%, #0d0f14 100%);
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 55% 40%, #232834 0%, #0d0f14 100%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      user-select: none;
-      -webkit-user-select: none;
+      user-select: none; -webkit-user-select: none;
     }
 
     #viewport { position: fixed; inset: 0; width: 100%; height: 100%; }
 
     /* Loading Screen */
     #loader {
-      position: fixed; inset: 0;
-      background: #0d0f14;
+      position: fixed; inset: 0; background: #0d0f14;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 16px; z-index: 100; transition: opacity 0.45s ease;
+      gap: 16px; z-index: 120; transition: opacity 0.45s ease;
     }
     #loader.done { opacity: 0; pointer-events: none; }
-    .loader-brand { font-size: 28px; font-weight: 700; letter-spacing: -0.5px; }
-    .loader-brand .v-blue { color: #dce7ff; }
-    .loader-brand .v-coral { color: var(--accent); font-style: italic; font-family: Georgia, serif; font-weight: 600; }
+    .brand-logo { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; }
+    .brand-logo .v-blue { color: #dce7ff; }
+    .brand-logo .v-coral { color: var(--accent); font-style: italic; font-family: Georgia, serif; font-weight: 600; }
     .spinner {
       width: 38px; height: 38px; border-radius: 50%;
       border: 3px solid rgba(255,255,255,0.12); border-top-color: var(--accent);
@@ -53,71 +50,155 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* 3D Projected Dimension Labels */
-    #dims-layer {
-      position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden;
-    }
+    /* 3D Dimensions Overlay */
+    #dims-layer { position: fixed; inset: 0; pointer-events: none; z-index: 12; overflow: hidden; }
     #dims-layer.hidden { display: none; }
     .dim-tag {
       position: absolute; transform: translate(-50%, -50%);
-      background: rgba(13, 15, 21, 0.84);
-      border: 1px solid rgba(239, 90, 71, 0.65);
-      color: #fff;
-      font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+      background: rgba(12, 14, 20, 0.86); border: 1px solid rgba(239, 90, 71, 0.65);
+      color: #fff; font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
       padding: 4px 10px; border-radius: 999px; white-space: nowrap;
       box-shadow: 0 6px 18px rgba(0,0,0,0.45);
     }
 
-    /* Top Bar */
-    .top-bar {
-      position: fixed; top: 16px; left: 16px; right: 16px;
-      display: flex; align-items: flex-start; justify-content: space-between;
-      pointer-events: none; z-index: 20; gap: 12px;
+    /* Left Collapsible Configurator Sidebar */
+    .sidebar {
+      position: fixed; top: 14px; left: 14px; bottom: 14px; width: 326px;
+      background: var(--glass-strong); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border); border-radius: 20px;
+      display: flex; flex-direction: column; z-index: 30;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sidebar.collapsed { transform: translateX(calc(-100% - 24px)); }
+
+    .sidebar-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .sidebar-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .collapse-btn {
+      width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05); color: var(--text); cursor: pointer;
+      display: grid; place-items: center; transition: background 0.18s;
+    }
+    .collapse-btn:hover { background: rgba(255,255,255,0.14); }
+
+    .open-drawer-btn {
+      position: fixed; top: 16px; left: 16px; z-index: 25;
+      background: var(--accent); color: #fff; border: none; border-radius: 999px;
+      padding: 11px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 10px 28px rgba(239, 90, 71, 0.45);
+      transition: opacity 0.25s, transform 0.25s;
+    }
+    .open-drawer-btn.hidden { opacity: 0; pointer-events: none; transform: translateX(-16px); }
+
+    .sidebar-body {
+      flex: 1; overflow-y: auto; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 16px;
+      scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.18) transparent;
     }
 
-    .left-stack {
-      display: flex; flex-direction: column; gap: 10px; pointer-events: none;
+    .cfg-section { display: flex; flex-direction: column; gap: 8px; }
+    .cfg-label {
+      font-size: 10.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.75px; color: var(--muted);
+      display: flex; justify-content: space-between; align-items: center;
     }
 
-    .brand-card {
-      pointer-events: auto;
-      background: var(--glass); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 12px 18px; display: flex; align-items: center; gap: 14px;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+    /* Quick Presets */
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .preset-chip {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+      color: var(--text); font-size: 11px; font-weight: 600;
+      padding: 6px 10px; border-radius: 999px; cursor: pointer; transition: all 0.18s;
     }
-    .brand-logo { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; line-height: 1; }
-    .brand-logo .v-blue { color: #dce7ff; }
-    .brand-logo .v-coral { color: var(--accent); font-style: italic; font-family: Georgia, serif; font-weight: 600; }
-    .brand-divider { width: 1px; height: 28px; background: var(--border); }
-    .brand-meta { display: flex; flex-direction: column; gap: 2px; }
-    .brand-title { font-size: 13px; font-weight: 600; }
-    .brand-dims { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .preset-chip:hover { border-color: var(--accent); background: var(--accent-soft); }
 
-    /* Tools Row under Brand */
-    .tools-row {
-      pointer-events: auto;
-      display: flex; flex-wrap: wrap; gap: 6px;
+    /* Backdrop Visual Swatches */
+    .bg-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .bg-card {
+      border: 1.5px solid var(--border); background: rgba(255,255,255,0.03);
+      border-radius: 12px; padding: 8px; cursor: pointer; text-align: left;
+      display: flex; align-items: center; gap: 8px; transition: all 0.18s; color: var(--text);
     }
-    .tool-chip {
-      background: var(--glass); backdrop-filter: blur(14px);
-      border: 1px solid var(--border); border-radius: 999px;
-      color: var(--text); font-size: 11.5px; font-weight: 600;
-      padding: 7px 13px; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 6px;
-      transition: all 0.2s; box-shadow: 0 8px 22px rgba(0,0,0,0.3);
+    .bg-card:hover { background: rgba(255,255,255,0.08); border-color: var(--border-strong); }
+    .bg-card.active { border-color: var(--accent); background: var(--accent-soft); }
+    .bg-swatch {
+      width: 28px; height: 28px; border-radius: 7px; flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.22);
     }
-    .tool-chip:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.28); }
-    .tool-chip.active { background: var(--accent-soft); border-color: var(--accent); color: #ff9c90; }
-    .tool-chip svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .bg-name { font-size: 11px; font-weight: 600; line-height: 1.2; }
 
-    /* Right Panel */
+    /* Segmented Controls */
+    .seg-group {
+      display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+      border-radius: 11px; padding: 3px; gap: 3px;
+    }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 7px 4px; border-radius: 8px; font-size: 11.5px; font-weight: 600;
+      cursor: pointer; transition: all 0.18s; white-space: nowrap;
+    }
+    .seg-btn:hover { color: #fff; }
+    .seg-btn.active { background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(239,90,71,0.35); }
+
+    /* Toggle Rows */
+    .toggle-list { display: flex; flex-direction: column; gap: 6px; }
+    .toggle-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 11px; border-radius: 11px;
+      background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+      cursor: pointer; transition: background 0.18s;
+    }
+    .toggle-row:hover { background: rgba(255,255,255,0.08); }
+    .toggle-title { font-size: 12px; font-weight: 600; }
+    .toggle-pill {
+      width: 38px; height: 21px; border-radius: 999px;
+      background: rgba(255,255,255,0.18); position: relative; transition: background 0.2s;
+    }
+    .toggle-pill::after {
+      content: ""; position: absolute; top: 2.5px; left: 3px;
+      width: 16px; height: 16px; border-radius: 50%; background: #fff;
+      transition: transform 0.2s;
+    }
+    .toggle-row.on .toggle-pill { background: var(--accent); }
+    .toggle-row.on .toggle-pill::after { transform: translateX(16px); }
+
+    .secondary-btn {
+      width: 100%; border: 1px dashed rgba(255,255,255,0.28);
+      background: rgba(255,255,255,0.04); color: var(--text);
+      padding: 8px 12px; border-radius: 10px; font-size: 12px; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px;
+      transition: all 0.18s;
+    }
+    .secondary-btn:hover { border-color: var(--accent); background: var(--accent-soft); }
+
+    /* Sidebar Footer Actions */
+    .sidebar-footer {
+      padding: 12px 16px; border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .action-btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.06);
+      color: #fff; padding: 10px 10px; border-radius: 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all 0.2s;
+    }
+    .action-btn:hover { background: rgba(255,255,255,0.14); }
+    .action-btn.primary { background: var(--accent); border-color: var(--accent); }
+    .action-btn.primary:hover { filter: brightness(1.08); }
+
+    /* Top Right Camera & Mode Panel */
     .right-panel {
-      pointer-events: auto; display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+      position: fixed; top: 14px; right: 14px; z-index: 20;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
     }
-
     .mode-switch {
-      display: flex; gap: 5px;
+      display: flex; gap: 4px;
       background: var(--glass); backdrop-filter: blur(16px);
       border: 1px solid var(--border); border-radius: 999px; padding: 5px;
       box-shadow: 0 12px 32px rgba(0,0,0,0.4);
@@ -127,92 +208,54 @@
       padding: 7px 13px; border-radius: 999px; font-size: 12px; font-weight: 600;
       cursor: pointer; transition: all 0.2s;
     }
-    .mode-btn:hover { color: #fff; background: rgba(255,255,255,0.07); }
+    .mode-btn:hover { color: #fff; }
     .mode-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ff9c90; }
 
-    .panel-card {
+    .cam-card {
       background: var(--glass); backdrop-filter: blur(16px);
       border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 184px;
+      padding: 10px; display: flex; flex-direction: column; gap: 5px; min-width: 172px;
       box-shadow: 0 12px 32px rgba(0,0,0,0.4);
     }
-    .panel-title {
-      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px;
-      color: var(--muted); padding: 2px 6px;
-    }
     .cam-btn {
-      border: 1px solid transparent; background: rgba(255,255,255,0.04); color: var(--text);
-      padding: 8px 11px; border-radius: 10px; font-size: 12px; font-weight: 500;
-      text-align: left; cursor: pointer; transition: all 0.18s;
-      display: flex; justify-content: space-between; align-items: center;
+      border: none; background: rgba(255,255,255,0.04); color: var(--text);
+      padding: 7px 10px; border-radius: 9px; font-size: 11.5px; font-weight: 500;
+      text-align: left; cursor: pointer; display: flex; justify-content: space-between;
+      transition: all 0.16s;
     }
-    .cam-btn:hover { background: rgba(255,255,255,0.11); }
+    .cam-btn:hover { background: rgba(255,255,255,0.12); }
     .cam-btn.active { background: var(--accent); color: #fff; font-weight: 600; }
-    .cam-btn kbd { font-size: 10px; opacity: 0.65; font-family: inherit; }
+    .cam-btn kbd { opacity: 0.65; font-size: 10px; font-family: inherit; }
 
-    .mood-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
-    .mood-btn {
-      border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted);
-      padding: 6px 4px; border-radius: 8px; font-size: 10.5px; font-weight: 600;
-      cursor: pointer; text-align: center; transition: all 0.18s;
-    }
-    .mood-btn:hover { color: #fff; }
-    .mood-btn.active { background: var(--accent-soft); border-color: var(--accent); color: #ff9c90; }
-
-    /* Bottom Dock */
-    .bottom-dock {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
-      display: flex; flex-direction: column; align-items: center; gap: 8px;
-      z-index: 20; max-width: calc(100vw - 24px);
-    }
-    .scene-switcher {
-      display: flex; gap: 6px;
-      background: var(--glass-strong); backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 999px; padding: 6px;
-      box-shadow: 0 16px 40px rgba(0,0,0,0.45); overflow-x: auto; max-width: 100%;
-    }
-    .scene-pill {
-      border: 1px solid transparent; background: transparent; color: var(--muted);
-      padding: 10px 18px; border-radius: 999px; font-size: 13px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 8px;
-      transition: all 0.22s;
-    }
-    .scene-pill:hover { color: #fff; background: rgba(255,255,255,0.08); }
-    .scene-pill.active { background: var(--accent); color: #fff; box-shadow: 0 6px 18px rgba(239, 90, 71, 0.42); }
-    .scene-pill .badge {
-      font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px;
-      padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.14);
-    }
-    .scene-pill.active .badge { background: rgba(0,0,0,0.22); }
-
+    /* Bottom Hint */
     .hint-pill {
+      position: fixed; bottom: 16px; right: 16px; z-index: 18;
       font-size: 11px; color: var(--muted);
-      background: rgba(12, 13, 16, 0.65); backdrop-filter: blur(8px);
+      background: rgba(12, 14, 20, 0.72); backdrop-filter: blur(8px);
       border: 1px solid rgba(255,255,255,0.08); border-radius: 999px;
-      padding: 5px 14px; pointer-events: none; text-align: center;
+      padding: 6px 14px; pointer-events: none;
     }
 
     /* Toast */
     #toast {
-      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-16px);
+      position: fixed; top: 18px; left: 50%; transform: translateX(-50%) translateY(-16px);
       background: var(--glass-strong); border: 1px solid var(--accent); color: #fff;
-      padding: 9px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
-      opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 90;
+      padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: all 0.25s; z-index: 110;
     }
     #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 780px) {
-      .brand-dims, .brand-divider, .panel-card, .hint-pill { display: none; }
-      .scene-pill { padding: 8px 13px; font-size: 12px; }
-      .tools-row { max-width: 240px; }
+    @media (max-width: 820px) {
+      .sidebar { width: calc(100vw - 28px); max-width: 340px; }
+      .cam-card, .hint-pill { display: none; }
     }
   </style>
 </head>
 <body>
   <div id="loader">
-    <div class="loader-brand"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
+    <div class="brand-logo"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
     <div class="spinner"></div>
-    <div id="loader-text" style="font-size:13px;color:rgba(255,255,255,0.72);">Carregando Estúdio 3D em alta definição...</div>
+    <div id="loader-text" style="font-size:13px;color:rgba(255,255,255,0.72);">Carregando Configurador 3D...</div>
   </div>
 
   <div id="viewport"></div>
@@ -220,96 +263,220 @@
   <div id="toast">Pronto!</div>
   <input type="file" id="tv-logo-input" accept="image/*" style="display:none;" />
 
-  <!-- Top Bar -->
-  <div class="top-bar">
-    <div class="left-stack">
-      <div class="brand-card">
-        <div class="brand-logo"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
-        <div class="brand-divider"></div>
-        <div class="brand-meta">
-          <div class="brand-title" id="header-title">Estúdio 3D — Cenário 1 (Mesa Podcast)</div>
-          <div class="brand-dims">Escala Real: 3,64m × 5,76m × 2,34m · 21 m²</div>
+  <!-- Reopen Sidebar Button -->
+  <button class="open-drawer-btn hidden" id="btn-open-drawer">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+    <span>Montar Cenário</span>
+  </button>
+
+  <!-- Left Configurator Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div>
+        <div class="brand-logo" style="font-size:20px;"><span class="v-blue">video</span><span class="v-coral">farm</span></div>
+        <div class="sidebar-sub">Configurador 3D · 3,64m × 5,76m × 2,34m</div>
+      </div>
+      <button class="collapse-btn" id="btn-close-drawer" title="Ocultar painel">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+    </div>
+
+    <div class="sidebar-body">
+      <!-- Quick Presets -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Modelos Prontos (1 clique)</span></div>
+        <div class="preset-row">
+          <button class="preset-chip" data-preset="classic">Podcast Clássico</button>
+          <button class="preset-chip" data-preset="premium">Pedra + Poltronas</button>
+          <button class="preset-chip" data-preset="ripado">Cimento + Ripado</button>
+          <button class="preset-chip" data-preset="lounge">Lounge Talk Show</button>
+          <button class="preset-chip" data-preset="solo">Solo / Aula Clean</button>
         </div>
       </div>
 
-      <div class="tools-row">
-        <button class="tool-chip active" id="btn-dims" title="Exibir medidas reais na sala 3D">
-          <svg viewBox="0 0 24 24"><path d="M21.3 8.7 8.7 21.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4L15.3 2.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4Z"/><path d="m7.5 10.5 2 2"/><path d="m10.5 7.5 2 2"/><path d="m13.5 4.5 2 2"/><path d="m4.5 13.5 2 2"/></svg>
-          <span>Medidas</span>
-        </button>
-        <button class="tool-chip" id="btn-tv-upload" title="Testar qualquer logo ou arte na TV 65 polegadas">
-          <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          <span>Trocar Logo TV</span>
-        </button>
-        <button class="tool-chip" id="btn-snapshot" title="Baixar foto HD do ângulo atual">
-          <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-          <span>Salvar Foto</span>
-        </button>
+      <!-- 5 Backdrops -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Fundo / Placas da Parede</span></div>
+        <div class="bg-grid">
+          <button class="bg-card active" data-bg="BG_CURTAIN">
+            <div class="bg-swatch" style="background:repeating-linear-gradient(90deg,#4a2a18 0 4px,#2f190d 4px 8px);"></div>
+            <div class="bg-name">Cortina Marrom</div>
+          </button>
+          <button class="bg-card" data-bg="BG_WOODSTONE_WIDE">
+            <div class="bg-swatch" style="background:linear-gradient(90deg,#6e3916 0 28%,#cbb59b 28% 72%,#6e3916 72% 100%);"></div>
+            <div class="bg-name">Madeira + Pedra</div>
+          </button>
+          <button class="bg-card" data-bg="BG_WOODSTONE_NARROW">
+            <div class="bg-swatch" style="background:linear-gradient(90deg,#6e3916 0 38%,#cbb59b 38% 62%,#6e3916 62% 100%);"></div>
+            <div class="bg-name">Madeira + Faixa</div>
+          </button>
+          <button class="bg-card" data-bg="BG_CONCRETE_SLATS">
+            <div class="bg-swatch" style="background:linear-gradient(90deg,#9b9389 0 30%,#b87d45 30% 70%,#9b9389 70% 100%);"></div>
+            <div class="bg-name">Cimento + Ripado</div>
+          </button>
+          <button class="bg-card" data-bg="BG_LIGHTWOOD" style="grid-column: span 2;">
+            <div class="bg-swatch" style="background:linear-gradient(90deg,#c5a179,#b08a60,#c5a179);"></div>
+            <div class="bg-name">Madeira Clara (Carvalho Completo)</div>
+          </button>
+        </div>
       </div>
-    </div>
 
-    <div class="right-panel">
-      <div class="mode-switch">
-        <button class="mode-btn active" id="btn-mode-dollhouse">Maquete 3D</button>
-        <button class="mode-btn" id="btn-mode-inside">Entrar na Sala</button>
+      <!-- Seat Count -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Participantes / Cadeiras</span><span id="lbl-seats" style="color:#ff9c90;">4 lugares</span></div>
+        <div class="seg-group" data-control="seats">
+          <button class="seg-btn" data-val="1">1</button>
+          <button class="seg-btn" data-val="2">2</button>
+          <button class="seg-btn" data-val="3">3</button>
+          <button class="seg-btn active" data-val="4">4</button>
+        </div>
       </div>
 
-      <div class="panel-card">
-        <div class="panel-title">Câmeras 3D</div>
-        <button class="cam-btn active" data-cam="dollhouse"><span>Maquete 3D</span><kbd>1</kbd></button>
-        <button class="cam-btn" data-cam="front"><span>Frente do Cenário</span><kbd>2</kbd></button>
-        <button class="cam-btn" data-cam="camera1"><span>Ângulo Câmera</span><kbd>3</kbd></button>
-        <button class="cam-btn" data-cam="backstage"><span>Bastidores &amp; TV</span><kbd>4</kbd></button>
-        <button class="cam-btn" data-cam="top"><span>Planta 3D (Topo)</span><kbd>5</kbd></button>
+      <!-- Seat Style -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Estilo dos Assentos</span></div>
+        <div class="seg-group" data-control="seatStyle">
+          <button class="seg-btn active" data-val="BLACK">Cadeiras Pretas</button>
+          <button class="seg-btn" data-val="CREAM">Poltronas Claras</button>
+        </div>
+      </div>
 
-        <div class="panel-title" style="margin-top:6px;">Iluminação</div>
-        <div class="mood-row">
-          <button class="mood-btn active" data-mood="warm">Gravação</button>
-          <button class="mood-btn" data-mood="bright">Neutra</button>
-          <button class="mood-btn" data-mood="cinematic">Cênica</button>
+      <!-- Table Mode -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Mesa Central</span></div>
+        <div class="seg-group" data-control="table">
+          <button class="seg-btn active" data-val="OVAL">Mesa Oval</button>
+          <button class="seg-btn" data-val="HALFMOON">Meia-Lua</button>
+          <button class="seg-btn" data-val="NONE">Sem Mesa</button>
+        </div>
+      </div>
+
+      <!-- Shelves Mode -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Estantes no Fundo</span></div>
+        <div class="seg-group" data-control="shelves">
+          <button class="seg-btn" data-val="NONE">Sem</button>
+          <button class="seg-btn active" data-val="SIDE">2 Laterais</button>
+          <button class="seg-btn" data-val="FULL">4 Módulos</button>
+        </div>
+      </div>
+
+      <!-- Rug -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Tapete</span></div>
+        <div class="seg-group" data-control="rug">
+          <button class="seg-btn active" data-val="OLIVE">Oliva</button>
+          <button class="seg-btn" data-val="GRAY">Cinza</button>
+          <button class="seg-btn" data-val="NONE">Sem</button>
+        </div>
+      </div>
+
+      <!-- Toggles: TV, Plants, Mics, Dims -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Itens do Cenário</span></div>
+        <div class="toggle-list">
+          <div class="toggle-row on" data-toggle="tv">
+            <span class="toggle-title">TV 65" no Centro</span>
+            <div class="toggle-pill"></div>
+          </div>
+          <button class="secondary-btn" id="btn-tv-upload">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>Subir Logo do Cliente na TV</span>
+          </button>
+          <div class="toggle-row on" data-toggle="plants">
+            <span class="toggle-title">Plantas &amp; Folhagens</span>
+            <div class="toggle-pill"></div>
+          </div>
+          <div class="toggle-row on" data-toggle="mics">
+            <span class="toggle-title">Microfones Røde PodMic</span>
+            <div class="toggle-pill"></div>
+          </div>
+          <div class="toggle-row on" data-toggle="dims">
+            <span class="toggle-title">Medidas Reais (Maquete)</span>
+            <div class="toggle-pill"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lighting Mood -->
+      <div class="cfg-section">
+        <div class="cfg-label"><span>Clima de Iluminação</span></div>
+        <div class="seg-group" data-control="mood">
+          <button class="seg-btn active" data-val="warm">Gravação</button>
+          <button class="seg-btn" data-val="bright">Neutra</button>
+          <button class="seg-btn" data-val="cinematic">Cênica</button>
         </div>
       </div>
     </div>
-  </div>
 
-  <!-- Bottom Scenario Dock -->
-  <div class="bottom-dock">
-    <div class="scene-switcher">
-      <button class="scene-pill active" data-scenario="c1">
-        <span>Cenário 1 · Mesa Podcast</span>
-        <span class="badge">TV + 4 PodMics</span>
+    <div class="sidebar-footer">
+      <button class="action-btn" id="btn-snapshot">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        <span>Foto HD</span>
       </button>
-      <button class="scene-pill" data-scenario="c2">
-        <span>Cenário 2 · Lounge / Talk Show</span>
-        <span class="badge">Estante + Poltronas</span>
+      <button class="action-btn primary" id="btn-copy-summary">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <span>Copiar Resumo</span>
       </button>
     </div>
-    <div class="hint-pill">Arraste para girar 3D · Scroll: Zoom · WASD: Andar pela sala · Clique em "Trocar Logo TV" para simular clientes</div>
+  </aside>
+
+  <!-- Right Camera Panel -->
+  <div class="right-panel">
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btn-mode-inside">Entrar na Sala</button>
+      <button class="mode-btn" id="btn-mode-dollhouse">Maquete 3D</button>
+    </div>
+
+    <div class="cam-card">
+      <div class="cfg-label" style="padding:2px 4px;">Câmeras 3D</div>
+      <button class="cam-btn active" data-cam="front"><span>Frente do Cenário</span><kbd>1</kbd></button>
+      <button class="cam-btn" data-cam="camera1"><span>Ângulo Câmera</span><kbd>2</kbd></button>
+      <button class="cam-btn" data-cam="dollhouse"><span>Maquete 3D</span><kbd>3</kbd></button>
+      <button class="cam-btn" data-cam="backstage"><span>Bastidores &amp; TV</span><kbd>4</kbd></button>
+      <button class="cam-btn" data-cam="top"><span>Planta 3D (Topo)</span><kbd>5</kbd></button>
+    </div>
   </div>
+
+  <div class="hint-pill">Arraste para girar 3D · Scroll: Zoom · WASD: Andar pela sala</div>
 
   <!-- Three.js Classic UMD -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/loaders/GLTFLoader.js"></script>
-  
 
   <script>
     (function () {
       const container = document.getElementById("viewport");
       const loaderEl = document.getElementById("loader");
-      const headerTitle = document.getElementById("header-title");
       const dimsLayer = document.getElementById("dims-layer");
       const toastEl = document.getElementById("toast");
+      const sidebar = document.getElementById("sidebar");
+      const openDrawerBtn = document.getElementById("btn-open-drawer");
 
       let toastTimer = null;
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add("show");
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2800);
       }
 
-      // Renderer with preserveDrawingBuffer for HD Screenshot export
+      // Drawer open/close
+      document.getElementById("btn-close-drawer").addEventListener("click", () => {
+        sidebar.classList.add("collapsed");
+        openDrawerBtn.classList.remove("hidden");
+      });
+      openDrawerBtn.addEventListener("click", () => {
+        sidebar.classList.remove("collapsed");
+        openDrawerBtn.classList.add("hidden");
+      });
+      if (window.innerWidth < 820) {
+        sidebar.classList.add("collapsed");
+        openDrawerBtn.classList.remove("hidden");
+      }
+
+      // Renderer
       const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
@@ -323,44 +490,40 @@
       const scene = new THREE.Scene();
       scene.background = new THREE.Color(0x12151c);
 
-      // Procedural Studio HDRI Environment via PMREMGenerator (gives crisp reflections on chrome, tiles, glass & wood!)
+      // Studio HDRI Reflections
       const pmrem = new THREE.PMREMGenerator(renderer);
       const envScene = new THREE.Scene();
       envScene.background = new THREE.Color(0x2a241f);
-      const envMatWarm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.6, 2.2) });
-      const envMatCool = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.5, 1.8) });
-      const envMatAmber = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 1.5, 0.4) });
-      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), envMatWarm);
+      const pTop = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 2.6, 2.2) }));
       pTop.position.set(0, 4, 0); pTop.rotation.x = Math.PI / 2; envScene.add(pTop);
-      const pSide = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), envMatCool);
+      const pSide = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.5, 1.8) }));
       pSide.position.set(-5, 1.5, 0); pSide.rotation.y = Math.PI / 2; envScene.add(pSide);
-      const pBack = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), envMatAmber);
+      const pBack = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.0, 1.5, 0.5) }));
       pBack.position.set(0, 1, -5); envScene.add(pBack);
       scene.environment = pmrem.fromScene(envScene, 0.04).texture;
       pmrem.dispose();
 
+      // Start right inside the studio looking cleanly at the set so clients immediately see customization live!
       const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.05, 60);
-      camera.position.set(4.1, 3.5, 4.3);
+      camera.position.set(0.0, 1.44, 0.92);
 
       const controls = new THREE.OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;
       controls.dampingFactor = 0.07;
-      controls.maxPolarAngle = Math.PI * 0.495;
+      controls.maxPolarAngle = Math.PI * 0.82;
       controls.minDistance = 0.35;
       controls.maxDistance = 12.5;
-      controls.target.set(0, 0.92, -0.10);
+      controls.target.set(0.0, 1.04, -1.70);
 
       // Lights
-      const hemi = new THREE.HemisphereLight(0xfff4e6, 0x3a3026, 0.62);
+      const hemi = new THREE.HemisphereLight(0xfff4e6, 0x3a3026, 0.65);
       scene.add(hemi);
 
       const keyLight = new THREE.DirectionalLight(0xfff2e0, 1.25);
       keyLight.position.set(1.2, 4.6, 1.8);
       keyLight.castShadow = true;
-      keyLight.shadow.mapSize.width = 2048;
-      keyLight.shadow.mapSize.height = 2048;
-      keyLight.shadow.camera.near = 0.5;
-      keyLight.shadow.camera.far = 14;
+      keyLight.shadow.mapSize.width = 2048; keyLight.shadow.mapSize.height = 2048;
+      keyLight.shadow.camera.near = 0.5; keyLight.shadow.camera.far = 14;
       keyLight.shadow.camera.left = -4; keyLight.shadow.camera.right = 4;
       keyLight.shadow.camera.top = 4; keyLight.shadow.camera.bottom = -4;
       keyLight.shadow.bias = -0.0005;
@@ -376,7 +539,7 @@
 
       const uplights = [];
       [-1.12, -0.36, 0.36, 1.12].forEach((ux) => {
-        const up = new THREE.PointLight(0xff6214, 1.45, 3.6, 1.8);
+        const up = new THREE.PointLight(0xff6214, 1.35, 3.6, 1.8);
         up.position.set(ux, 0.44, -2.52);
         scene.add(up);
         uplights.push(up);
@@ -384,9 +547,10 @@
 
       const grid = new THREE.GridHelper(14, 28, 0x2e3444, 0x1b1f29);
       grid.position.y = -0.01;
+      grid.visible = false;
       scene.add(grid);
 
-      // 3D Architectural Dimension Callouts
+      // Dimensions
       const DIMS = [
         { pos: new THREE.Vector3(0, 2.48, -2.92), text: "Largura: 3,64 m" },
         { pos: new THREE.Vector3(-1.95, 2.48, 0), text: "Comprimento: 5,76 m" },
@@ -400,203 +564,250 @@
         return { el, pos: d.pos };
       });
 
-      // State & Node Collections
-      const c1Nodes = [];
-      const c2Nodes = [];
+      // Modular Scene Registry
+      const registry = {
+        bgs: {
+          BG_CURTAIN: [],
+          BG_WOODSTONE_WIDE: [],
+          BG_WOODSTONE_NARROW: [],
+          BG_CONCRETE_SLATS: [],
+          BG_LIGHTWOOD: []
+        },
+        tv: [],
+        shelfSide: [],
+        shelfFull: [],
+        floorPlants: [],
+        tableOval: [],
+        tableHalfMoon: [],
+        rugOlive: [],
+        rugGray: [],
+        seatsBlack: {},
+        seatsCream: {},
+        mics: {}
+      };
       const walls = { ceiling: null, north: null, south: null, west: null, east: null };
       const wallAttachments = { west: [], east: [], south: [] };
       let tvScreenMesh = null;
-      let originalTvTex = null;
-      let dollhouseMode = true;
-      let activeScenario = "c1";
+      let dollhouseMode = false;
 
-      function applyScenario(sc) {
-        activeScenario = sc;
-        c1Nodes.forEach((n) => (n.visible = sc === "c1"));
-        c2Nodes.forEach((n) => (n.visible = sc === "c2"));
-        headerTitle.textContent = sc === "c1"
-          ? "Estúdio 3D — Cenário 1 (Mesa Podcast)"
-          : "Estúdio 3D — Cenário 2 (Lounge / Talk Show)";
-        document.querySelectorAll(".scene-pill").forEach((b) => {
-          b.classList.toggle("active", b.dataset.scenario === sc);
-        });
-      }
-
-      function applyMood(mood) {
-        document.querySelectorAll(".mood-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.mood === mood);
-        });
-        if (mood === "warm") {
-          renderer.toneMappingExposure = 1.15;
-          hemi.intensity = 0.62;
-          keyLight.intensity = 1.25;
-          keyLight.color.setHex(0xfff2e0);
-          fillBack.intensity = 0.78;
-          octaboxLight.intensity = 0.85;
-          uplights.forEach((l) => (l.intensity = 1.45));
-        } else if (mood === "bright") {
-          renderer.toneMappingExposure = 1.28;
-          hemi.intensity = 0.95;
-          keyLight.intensity = 1.45;
-          keyLight.color.setHex(0xffffff);
-          fillBack.intensity = 1.05;
-          octaboxLight.intensity = 1.0;
-          uplights.forEach((l) => (l.intensity = 0.65));
-        } else {
-          // Cinematic podcast mood
-          renderer.toneMappingExposure = 1.02;
-          hemi.intensity = 0.28;
-          keyLight.intensity = 0.72;
-          keyLight.color.setHex(0xffdfc2);
-          fillBack.intensity = 0.35;
-          octaboxLight.intensity = 0.95;
-          uplights.forEach((l) => (l.intensity = 2.45));
-        }
-      }
-
-      function updateDollhouseWalls() {
-        if (!walls.ceiling) return;
-        if (!dollhouseMode) {
-          walls.ceiling.visible = true;
-          if (walls.north) walls.north.visible = true;
-          if (walls.south) walls.south.visible = true;
-          if (walls.west) walls.west.visible = true;
-          if (walls.east) walls.east.visible = true;
-          wallAttachments.west.forEach((n) => (n.visible = true));
-          wallAttachments.east.forEach((n) => (n.visible = true));
-          wallAttachments.south.forEach((n) => (n.visible = true));
-          grid.visible = false;
-          return;
-        }
-        grid.visible = true;
-        walls.ceiling.visible = false;
-
-        const hideSouth = camera.position.z > 2.3;
-        const hideNorth = camera.position.z < -2.3;
-        const hideEast = camera.position.x > 1.7;
-        const hideWest = camera.position.x < -1.7;
-
-        if (walls.south) walls.south.visible = !hideSouth;
-        if (walls.north) walls.north.visible = !hideNorth;
-        if (walls.east) walls.east.visible = !hideEast;
-        if (walls.west) walls.west.visible = !hideWest;
-
-        wallAttachments.south.forEach((n) => (n.visible = !hideSouth));
-        wallAttachments.east.forEach((n) => (n.visible = !hideEast));
-        wallAttachments.west.forEach((n) => (n.visible = !hideWest));
-      }
-
-      function base64ToArrayBuffer(b64) {
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        return bytes.buffer;
-      }
-
-      function onGltfLoaded(gltf) {
-        const root = gltf.scene;
-        root.traverse((obj) => {
-          if (obj.isMesh) {
-            obj.castShadow = true;
-            obj.receiveShadow = true;
-            if (obj.material) {
-              obj.material.envMapIntensity = 0.85;
-              // Double-sided botanical leaves & flags so they never vanish from behind!
-              const n = obj.name || "";
-              if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_")) {
-                obj.material.side = THREE.DoubleSide;
-              }
-            }
-          }
-          const n = obj.name || "";
-          if (n === "C1_TV_Screen") {
-            tvScreenMesh = obj;
-            if (obj.material && obj.material.map) originalTvTex = obj.material.map;
-          }
-          if (n.startsWith("C1_")) c1Nodes.push(obj);
-          else if (n.startsWith("C2_")) c2Nodes.push(obj);
-
-          if (n === "Room_Ceiling") walls.ceiling = obj;
-          if (n === "Wall_North") walls.north = obj;
-          if (n === "Wall_South") walls.south = obj;
-          if (n === "Wall_West") walls.west = obj;
-          if (n === "Wall_East") walls.east = obj;
-
-          if (n.startsWith("Acoustic_W") || n === "Baseboard_W") wallAttachments.west.push(obj);
-          if (n.startsWith("Acoustic_E") || n === "Baseboard_E") wallAttachments.east.push(obj);
-          if (n.startsWith("Door_") || n.startsWith("Back_") || n === "Baseboard_S") wallAttachments.south.push(obj);
-        });
-
-        scene.add(root);
-        applyScenario("c1");
-        applyMood("warm");
-        updateDollhouseWalls();
-        loaderEl.classList.add("done");
-      }
-
-      const gltfLoader = new THREE.GLTFLoader();
-      if (window.VIDEOFARM_GLB_BASE64) {
-        const buf = base64ToArrayBuffer(window.VIDEOFARM_GLB_BASE64);
-        gltfLoader.parse(buf, "", onGltfLoaded, (err) => console.error(err));
-      } else {
-        gltfLoader.load(
-          "studio_3d.glb",
-          onGltfLoaded,
-          (xhr) => {
-            if (xhr.total) {
-              const pct = Math.round((xhr.loaded / xhr.total) * 100);
-              document.getElementById("loader-text").textContent = `Carregando Estúdio 3D... ${pct}%`;
-            }
-          },
-          (err) => {
-            console.error(err);
-            document.getElementById("loader-text").textContent = "Erro ao carregar studio_3d.glb";
-          }
-        );
-      }
-
-      // Camera Presets
-      const CAM_PRESETS = {
-        dollhouse: { pos: [4.1, 3.5, 4.3], target: [0.0, 0.92, -0.10], dollhouse: true },
-        front:     { pos: [0.0, 1.42, 0.85], target: [0.0, 1.05, -1.70], dollhouse: false },
-        camera1:   { pos: [0.0, 1.48, 1.75], target: [0.0, 1.08, -1.55], dollhouse: false },
-        backstage: { pos: [-0.30, 1.52, -0.40], target: [0.48, 1.15, 2.55], dollhouse: false },
-        top:       { pos: [0.0, 7.2, 0.01], target: [0.0, 0.0, 0.0], dollhouse: true }
+      // Configurator State
+      const state = {
+        bg: "BG_CURTAIN",
+        seats: 4,
+        seatStyle: "BLACK",
+        table: "OVAL",
+        shelves: "SIDE",
+        rug: "OLIVE",
+        tv: true,
+        plants: true,
+        mics: true,
+        dims: true,
+        mood: "warm"
       };
 
-      let animCam = null;
+      const BG_LABELS = {
+        BG_CURTAIN: "Cortina Marrom",
+        BG_WOODSTONE_WIDE: "Madeira Escura + Pedra Travertino",
+        BG_WOODSTONE_NARROW: "Madeira Escura + Faixa Pedra",
+        BG_CONCRETE_SLATS: "Cimento Queimado + Ripado 3D",
+        BG_LIGHTWOOD: "Madeira Clara (Carvalho)"
+      };
 
-      function setMode(isDollhouse) {
-        dollhouseMode = isDollhouse;
-        document.getElementById("btn-mode-dollhouse").classList.toggle("active", isDollhouse);
-        document.getElementById("btn-mode-inside").classList.toggle("active", !isDollhouse);
-        controls.maxPolarAngle = isDollhouse ? Math.PI * 0.49 : Math.PI * 0.82;
-        updateDollhouseWalls();
-      }
-
-      function goToPreset(key) {
-        const p = CAM_PRESETS[key];
-        if (!p) return;
-        setMode(p.dollhouse);
-        animCam = {
-          startPos: camera.position.clone(),
-          endPos: new THREE.Vector3(...p.pos),
-          startTgt: controls.target.clone(),
-          endTgt: new THREE.Vector3(...p.target),
-          t: 0
+      // Smart Seat & Mic Layouts in Three.js Y-Up coords (Blender Y -> Three -Z)
+      function getSeatPose(idx, count, tableMode) {
+        // Default 4-seat oval podcast table coordinates
+        if (count === 1) {
+          return { x: 0.0, z: tableMode === "OVAL" ? -1.56 : -1.25, rotY: 0.0 };
+        }
+        if (count === 2) {
+          if (tableMode === "OVAL") {
+            return idx === 1
+              ? { x: -0.48, z: -1.54, rotY: 0.20 }
+              : { x:  0.48, z: -1.54, rotY: -0.20 };
+          }
+          return idx === 1
+            ? { x: -0.82, z: -1.16, rotY: 0.35 }
+            : { x:  0.82, z: -1.16, rotY: -0.35 };
+        }
+        if (count === 3) {
+          if (tableMode === "OVAL") {
+            if (idx === 1) return { x: -0.46, z: -1.54, rotY: 0.18 };
+            if (idx === 2) return { x:  0.46, z: -1.54, rotY: -0.18 };
+            return { x: -1.08, z: -0.76, rotY: 1.24 };
+          }
+          // Lounge / Free 3-chair arc
+          if (idx === 1) return { x: -1.04, z: -1.08, rotY: 0.38 };
+          if (idx === 2) return { x:  0.34, z: -1.18, rotY: -0.22 };
+          return { x: 1.08, z: -0.92, rotY: -0.58 };
+        }
+        // 4 seats
+        if (tableMode === "OVAL") {
+          const map = {
+            1: { x: -0.46, z: -1.54, rotY: 0.18 },
+            2: { x:  0.46, z: -1.54, rotY: -0.18 },
+            3: { x: -1.08, z: -0.76, rotY: 1.24 },
+            4: { x:  1.08, z: -0.76, rotY: -1.24 }
+          };
+          return map[idx];
+        }
+        // 4 seats Lounge / Sem Mesa semicircle
+        const mapFree = {
+          1: { x: -1.18, z: -0.88, rotY: 0.55 },
+          2: { x: -0.42, z: -1.32, rotY: 0.16 },
+          3: { x:  0.42, z: -1.32, rotY: -0.16 },
+          4: { x:  1.18, z: -0.88, rotY: -0.55 }
         };
-        document.querySelectorAll(".cam-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.cam === key);
-        });
+        return mapFree[idx];
       }
 
-      // Custom TV Logo Uploader!
+      function getMicPose(idx, count) {
+        if (count === 1) return { x: 0.0, z: -1.20, rotY: 0.0 };
+        const map = {
+          1: { x: -0.38, z: -1.20, rotY: 0.16 },
+          2: { x:  0.38, z: -1.20, rotY: -0.16 },
+          3: { x: -0.76, z: -0.86, rotY: 1.15 },
+          4: { x:  0.76, z: -0.86, rotY: -1.15 }
+        };
+        return map[idx];
+      }
+
+      function isPlantObj(obj) {
+        return (obj.name || "").includes("_PLANT_");
+      }
+
+      function applyState() {
+        // 1. Backdrops
+        Object.keys(registry.bgs).forEach((k) => {
+          const vis = (k === state.bg);
+          registry.bgs[k].forEach((o) => (o.visible = vis));
+        });
+
+        // 2. TV
+        registry.tv.forEach((o) => (o.visible = state.tv));
+
+        // 3. Shelves + Independent Plants Toggle
+        registry.shelfSide.forEach((o) => {
+          o.visible = (state.shelves === "SIDE") && (!isPlantObj(o) || state.plants);
+        });
+        registry.shelfFull.forEach((o) => {
+          o.visible = (state.shelves === "FULL") && (!isPlantObj(o) || state.plants);
+        });
+        // Tall corner floor plants show when Plants=ON and Shelves=NONE!
+        registry.floorPlants.forEach((o) => {
+          o.visible = state.plants && (state.shelves === "NONE");
+        });
+
+        // 4. Tables & Rugs
+        registry.tableOval.forEach((o) => (o.visible = state.table === "OVAL"));
+        registry.tableHalfMoon.forEach((o) => (o.visible = state.table === "HALFMOON"));
+        registry.rugOlive.forEach((o) => (o.visible = state.rug === "OLIVE"));
+        registry.rugGray.forEach((o) => (o.visible = state.rug === "GRAY"));
+
+        // 5. Seats (1..4) in chosen style + dynamic layout!
+        for (let i = 1; i <= 4; i++) {
+          const active = i <= state.seats;
+          const pose = getSeatPose(i, state.seats, state.table);
+          const bSeat = registry.seatsBlack[i];
+          const cSeat = registry.seatsCream[i];
+          if (bSeat) {
+            bSeat.visible = active && state.seatStyle === "BLACK";
+            bSeat.position.set(pose.x, 0, pose.z);
+            bSeat.rotation.set(0, pose.rotY, 0);
+          }
+          if (cSeat) {
+            cSeat.visible = active && state.seatStyle === "CREAM";
+            cSeat.position.set(pose.x, 0, pose.z);
+            cSeat.rotation.set(0, pose.rotY, 0);
+          }
+          const mic = registry.mics[i];
+          if (mic) {
+            // PodMic tabletop stands sit on Oval Table when Mics=ON & Table=OVAL
+            mic.visible = active && state.mics && (state.table === "OVAL");
+            const mp = getMicPose(i, state.seats);
+            mic.position.set(mp.x, 0.762, mp.z);
+            mic.rotation.set(0, mp.rotY, 0);
+          }
+        }
+
+        // 6. Lighting Mood
+        if (state.mood === "warm") {
+          renderer.toneMappingExposure = 1.15;
+          hemi.intensity = 0.65; keyLight.intensity = 1.25; keyLight.color.setHex(0xfff2e0);
+          fillBack.intensity = 0.78; octaboxLight.intensity = 0.85;
+          uplights.forEach((l) => (l.intensity = 1.35));
+        } else if (state.mood === "bright") {
+          renderer.toneMappingExposure = 1.28;
+          hemi.intensity = 0.96; keyLight.intensity = 1.45; keyLight.color.setHex(0xffffff);
+          fillBack.intensity = 1.05; octaboxLight.intensity = 1.0;
+          uplights.forEach((l) => (l.intensity = 0.55));
+        } else {
+          renderer.toneMappingExposure = 1.02;
+          hemi.intensity = 0.28; keyLight.intensity = 0.72; keyLight.color.setHex(0xffdfc2);
+          fillBack.intensity = 0.35; octaboxLight.intensity = 0.95;
+          uplights.forEach((l) => (l.intensity = 2.40));
+        }
+
+        // 7. Sync UI Controls
+        document.querySelectorAll(".bg-card").forEach((el) => el.classList.toggle("active", el.dataset.bg === state.bg));
+        document.getElementById("lbl-seats").textContent = state.seats === 1 ? "1 lugar" : `${state.seats} lugares`;
+
+        document.querySelectorAll(".seg-group").forEach((grp) => {
+          const ctrl = grp.dataset.control;
+          grp.querySelectorAll(".seg-btn").forEach((b) => {
+            b.classList.toggle("active", String(state[ctrl]) === String(b.dataset.val));
+          });
+        });
+
+        document.querySelectorAll(".toggle-row").forEach((row) => {
+          row.classList.toggle("on", !!state[row.dataset.toggle]);
+        });
+        dimsLayer.classList.toggle("hidden", !state.dims);
+      }
+
+      // Presets
+      const PRESETS = {
+        classic: { bg: "BG_CURTAIN", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "warm" },
+        premium: { bg: "BG_WOODSTONE_WIDE", seats: 4, seatStyle: "CREAM", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "warm" },
+        ripado:  { bg: "BG_CONCRETE_SLATS", seats: 4, seatStyle: "BLACK", table: "OVAL", shelves: "SIDE", rug: "OLIVE", tv: true, plants: true, mics: true, mood: "warm" },
+        lounge:  { bg: "BG_CURTAIN", seats: 3, seatStyle: "CREAM", table: "HALFMOON", shelves: "FULL", rug: "GRAY", tv: false, plants: true, mics: false, mood: "warm" },
+        solo:    { bg: "BG_LIGHTWOOD", seats: 1, seatStyle: "CREAM", table: "NONE", shelves: "NONE", rug: "GRAY", tv: false, plants: true, mics: false, mood: "bright" }
+      };
+
+      // UI Event Wiring
+      document.querySelectorAll(".preset-chip").forEach((b) => {
+        b.addEventListener("click", () => {
+          Object.assign(state, PRESETS[b.dataset.preset]);
+          applyState();
+          showToast(`Preset "${b.textContent}" aplicado!`);
+        });
+      });
+
+      document.querySelectorAll(".bg-card").forEach((b) => {
+        b.addEventListener("click", () => { state.bg = b.dataset.bg; applyState(); });
+      });
+
+      document.querySelectorAll(".seg-group").forEach((grp) => {
+        const ctrl = grp.dataset.control;
+        grp.querySelectorAll(".seg-btn").forEach((b) => {
+          b.addEventListener("click", () => {
+            state[ctrl] = ctrl === "seats" ? parseInt(b.dataset.val, 10) : b.dataset.val;
+            applyState();
+          });
+        });
+      });
+
+      document.querySelectorAll(".toggle-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          const k = row.dataset.toggle;
+          state[k] = !state[k];
+          applyState();
+        });
+      });
+
+      // Custom TV Logo Uploader
       const tvInput = document.getElementById("tv-logo-input");
       document.getElementById("btn-tv-upload").addEventListener("click", () => {
-        if (activeScenario !== "c1") {
-          applyScenario("c1");
-          goToPreset("front");
-        }
+        state.tv = true; applyState();
         tvInput.click();
       });
       tvInput.addEventListener("change", (e) => {
@@ -613,36 +824,195 @@
         });
       });
 
-      // Snapshot download
+      // Snapshot HD
       document.getElementById("btn-snapshot").addEventListener("click", () => {
         renderer.render(scene, camera);
         const a = document.createElement("a");
-        a.download = `estudio-videofarm-${activeScenario}.png`;
+        a.download = `cenario-videofarm-${state.bg.toLowerCase()}.png`;
         a.href = renderer.domElement.toDataURL("image/png");
         a.click();
         showToast("Foto HD salva nos Downloads!");
       });
 
-      // Dimensions toggle
-      const btnDims = document.getElementById("btn-dims");
-      btnDims.addEventListener("click", () => {
-        const hidden = dimsLayer.classList.toggle("hidden");
-        btnDims.classList.toggle("active", !hidden);
+      // Copy / Share Configuration Summary for WhatsApp!
+      document.getElementById("btn-copy-summary").addEventListener("click", () => {
+        const tableMap = { OVAL: "Mesa Oval Podcast", HALFMOON: "Mesa Meia-Lua (Lounge)", NONE: "Sem Mesa" };
+        const shelfMap = { NONE: "Sem Estantes", SIDE: "2 Estantes Laterais", FULL: "Estante Contínua (4 Módulos)" };
+        const rugMap = { OLIVE: "Tapete Oliva", GRAY: "Tapete Cinza Geométrico", NONE: "Sem Tapete" };
+        const moodMap = { warm: "Gravação (Quente)", bright: "Neutra", cinematic: "Cênica (Podcast)" };
+        const summary = [
+          "🎬 *Configuração de Cenário — Estúdio Videofarm*",
+          `• Fundo: ${BG_LABELS[state.bg]}`,
+          `• Lugares: ${state.seats} (${state.seatStyle === "BLACK" ? "Cadeiras Giratórias Pretas" : "Poltronas Claras Estofadas"})`,
+          `• Mesa: ${tableMap[state.table]}`,
+          `• Estantes: ${shelfMap[state.shelves]}`,
+          `• TV 65": ${state.tv ? "Sim" : "Não"} | Microfones PodMic: ${state.mics && state.table === "OVAL" ? "Sim" : "Não"}`,
+          `• Plantas: ${state.plants ? "Sim" : "Não"} | ${rugMap[state.rug]}`,
+          `• Iluminação: ${moodMap[state.mood]}`
+        ].join("\n");
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).then(() => {
+            showToast("Resumo copiado! Cole no WhatsApp.");
+          }).catch(() => prompt("Copie o resumo do cenário:", summary));
+        } else {
+          prompt("Copie o resumo do cenário:", summary);
+        }
       });
 
-      // Bindings
-      document.querySelectorAll(".scene-pill").forEach((b) => b.addEventListener("click", () => applyScenario(b.dataset.scenario)));
+      // Dollhouse Wall Cutaway
+      function updateDollhouseWalls() {
+        if (!walls.ceiling) return;
+        if (!dollhouseMode) {
+          walls.ceiling.visible = true;
+          if (walls.north) walls.north.visible = true;
+          if (walls.south) walls.south.visible = true;
+          if (walls.west) walls.west.visible = true;
+          if (walls.east) walls.east.visible = true;
+          wallAttachments.west.forEach((n) => (n.visible = true));
+          wallAttachments.east.forEach((n) => (n.visible = true));
+          wallAttachments.south.forEach((n) => (n.visible = true));
+          grid.visible = false;
+          return;
+        }
+        grid.visible = true;
+        walls.ceiling.visible = false;
+        const hideSouth = camera.position.z > 2.3;
+        const hideNorth = camera.position.z < -2.3;
+        const hideEast = camera.position.x > 1.7;
+        const hideWest = camera.position.x < -1.7;
+        if (walls.south) walls.south.visible = !hideSouth;
+        if (walls.north) walls.north.visible = !hideNorth;
+        if (walls.east) walls.east.visible = !hideEast;
+        if (walls.west) walls.west.visible = !hideWest;
+        wallAttachments.south.forEach((n) => (n.visible = !hideSouth));
+        wallAttachments.east.forEach((n) => (n.visible = !hideEast));
+        wallAttachments.west.forEach((n) => (n.visible = !hideWest));
+      }
+
+      // Load Modular GLB
+      function base64ToArrayBuffer(b64) {
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes.buffer;
+      }
+
+      function onGltfLoaded(gltf) {
+        const root = gltf.scene;
+        root.traverse((obj) => {
+          const n = obj.name || "";
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.material) {
+              obj.material.envMapIntensity = 0.85;
+              if (n.includes("Leaves") || n.includes("Ivy") || n.includes("Flag_")) {
+                obj.material.side = THREE.DoubleSide;
+              }
+            }
+          }
+
+          if (n === "MOD_TV_Screen") tvScreenMesh = obj;
+
+          // Register modular groups
+          if (n.startsWith("BG_CURTAIN")) registry.bgs.BG_CURTAIN.push(obj);
+          else if (n.startsWith("BG_WOODSTONE_WIDE")) registry.bgs.BG_WOODSTONE_WIDE.push(obj);
+          else if (n.startsWith("BG_WOODSTONE_NARROW")) registry.bgs.BG_WOODSTONE_NARROW.push(obj);
+          else if (n.startsWith("BG_CONCRETE_SLATS")) registry.bgs.BG_CONCRETE_SLATS.push(obj);
+          else if (n.startsWith("BG_LIGHTWOOD")) registry.bgs.BG_LIGHTWOOD.push(obj);
+          else if (n.startsWith("MOD_TV_")) registry.tv.push(obj);
+          else if (n.startsWith("MOD_SHELF_SIDE")) registry.shelfSide.push(obj);
+          else if (n.startsWith("MOD_SHELF_FULL")) registry.shelfFull.push(obj);
+          else if (n.startsWith("MOD_FLOORPLANT")) registry.floorPlants.push(obj);
+          else if (n.startsWith("MOD_TABLE_OVAL")) registry.tableOval.push(obj);
+          else if (n.startsWith("MOD_TABLE_HALFMOON")) registry.tableHalfMoon.push(obj);
+          else if (n === "MOD_RUG_OLIVE") registry.rugOlive.push(obj);
+          else if (n === "MOD_RUG_GRAY") registry.rugGray.push(obj);
+
+          // Register parent empties for 1..4 Seats & Mics
+          const mSB = n.match(/^SEAT_BLACK_([1-4])$/);
+          if (mSB) registry.seatsBlack[parseInt(mSB[1], 10)] = obj;
+          const mSC = n.match(/^SEAT_CREAM_([1-4])$/);
+          if (mSC) registry.seatsCream[parseInt(mSC[1], 10)] = obj;
+          const mM = n.match(/^MIC_([1-4])$/);
+          if (mM) registry.mics[parseInt(mM[1], 10)] = obj;
+
+          // Walls
+          if (n === "Room_Ceiling") walls.ceiling = obj;
+          if (n === "Wall_North") walls.north = obj;
+          if (n === "Wall_South") walls.south = obj;
+          if (n === "Wall_West") walls.west = obj;
+          if (n === "Wall_East") walls.east = obj;
+          if (n.startsWith("Acoustic_W") || n === "Baseboard_W") wallAttachments.west.push(obj);
+          if (n.startsWith("Acoustic_E") || n === "Baseboard_E") wallAttachments.east.push(obj);
+          if (n.startsWith("Door_") || n.startsWith("Back_") || n === "Baseboard_S") wallAttachments.south.push(obj);
+        });
+
+        scene.add(root);
+        applyState();
+        updateDollhouseWalls();
+        loaderEl.classList.add("done");
+      }
+
+      const gltfLoader = new THREE.GLTFLoader();
+      if (window.VIDEOFARM_GLB_BASE64) {
+        gltfLoader.parse(base64ToArrayBuffer(window.VIDEOFARM_GLB_BASE64), "", onGltfLoaded, console.error);
+      } else {
+        gltfLoader.load(
+          "studio_3d.glb",
+          onGltfLoaded,
+          (xhr) => {
+            if (xhr.total) {
+              const pct = Math.round((xhr.loaded / xhr.total) * 100);
+              document.getElementById("loader-text").textContent = `Carregando Configurador 3D... ${pct}%`;
+            }
+          },
+          (err) => {
+            console.error(err);
+            document.getElementById("loader-text").textContent = "Erro ao carregar studio_3d.glb";
+          }
+        );
+      }
+
+      // Camera Presets
+      const CAM_PRESETS = {
+        front:     { pos: [0.0, 1.44, 0.92], target: [0.0, 1.04, -1.70], dollhouse: false },
+        camera1:   { pos: [0.0, 1.48, 1.75], target: [0.0, 1.08, -1.55], dollhouse: false },
+        dollhouse: { pos: [4.1, 3.5, 4.3], target: [0.0, 0.92, -0.10], dollhouse: true },
+        backstage: { pos: [-0.30, 1.52, -0.40], target: [0.48, 1.15, 2.55], dollhouse: false },
+        top:       { pos: [0.0, 7.2, 0.01], target: [0.0, 0.0, 0.0], dollhouse: true }
+      };
+
+      let animCam = null;
+      function setMode(isDollhouse) {
+        dollhouseMode = isDollhouse;
+        document.getElementById("btn-mode-dollhouse").classList.toggle("active", isDollhouse);
+        document.getElementById("btn-mode-inside").classList.toggle("active", !isDollhouse);
+        controls.maxPolarAngle = isDollhouse ? Math.PI * 0.49 : Math.PI * 0.82;
+        updateDollhouseWalls();
+      }
+      function goToPreset(key) {
+        const p = CAM_PRESETS[key];
+        if (!p) return;
+        setMode(p.dollhouse);
+        animCam = {
+          startPos: camera.position.clone(), endPos: new THREE.Vector3(...p.pos),
+          startTgt: controls.target.clone(), endTgt: new THREE.Vector3(...p.target), t: 0
+        };
+        document.querySelectorAll(".cam-btn").forEach((b) => b.classList.toggle("active", b.dataset.cam === key));
+      }
+
       document.querySelectorAll(".cam-btn").forEach((b) => b.addEventListener("click", () => goToPreset(b.dataset.cam)));
-      document.querySelectorAll(".mood-btn").forEach((b) => b.addEventListener("click", () => applyMood(b.dataset.mood)));
       document.getElementById("btn-mode-dollhouse").addEventListener("click", () => goToPreset("dollhouse"));
       document.getElementById("btn-mode-inside").addEventListener("click", () => goToPreset("front"));
 
       const keys = {};
       window.addEventListener("keydown", (e) => {
         keys[e.code] = true;
-        if (e.key === "1") goToPreset("dollhouse");
-        if (e.key === "2") goToPreset("front");
-        if (e.key === "3") goToPreset("camera1");
+        if (e.key === "1") goToPreset("front");
+        if (e.key === "2") goToPreset("camera1");
+        if (e.key === "3") goToPreset("dollhouse");
         if (e.key === "4") goToPreset("backstage");
         if (e.key === "5") goToPreset("top");
       });
@@ -666,48 +1036,35 @@
 
         if (animCam) {
           animCam.t = Math.min(1, animCam.t + dt * 1.9);
-          const s = animCam.t < 0.5
-            ? 4 * animCam.t * animCam.t * animCam.t
-            : 1 - Math.pow(-2 * animCam.t + 2, 3) / 2;
+          const s = animCam.t < 0.5 ? 4*animCam.t*animCam.t*animCam.t : 1 - Math.pow(-2*animCam.t + 2, 3)/2;
           camera.position.lerpVectors(animCam.startPos, animCam.endPos, s);
           controls.target.lerpVectors(animCam.startTgt, animCam.endTgt, s);
           if (animCam.t >= 1) animCam = null;
         }
 
         const moveSpeed = 2.4 * dt;
-        camera.getWorldDirection(fwd);
-        fwd.y = 0;
+        camera.getWorldDirection(fwd); fwd.y = 0;
         if (fwd.lengthSq() > 0.0001) fwd.normalize();
         right.crossVectors(fwd, camera.up).normalize();
-
         const delta = new THREE.Vector3();
         if (keys["KeyW"] || keys["ArrowUp"]) delta.addScaledVector(fwd, moveSpeed);
         if (keys["KeyS"] || keys["ArrowDown"]) delta.addScaledVector(fwd, -moveSpeed);
         if (keys["KeyD"] || keys["ArrowRight"]) delta.addScaledVector(right, moveSpeed);
         if (keys["KeyA"] || keys["ArrowLeft"]) delta.addScaledVector(right, -moveSpeed);
-
         if (delta.lengthSq() > 0) {
-          animCam = null;
-          camera.position.add(delta);
-          controls.target.add(delta);
+          animCam = null; camera.position.add(delta); controls.target.add(delta);
         }
 
         controls.update();
         updateDollhouseWalls();
         renderer.render(scene, camera);
 
-        // Update 3D projected architectural dimension labels
         if (!dimsLayer.classList.contains("hidden")) {
-          const showDims = dollhouseMode;
           for (const d of dimEls) {
-            if (!showDims) {
-              d.el.style.display = "none";
-              continue;
-            }
+            if (!dollhouseMode) { d.el.style.display = "none"; continue; }
             tmpV.copy(d.pos).project(camera);
-            if (tmpV.z > 1.0) {
-              d.el.style.display = "none";
-            } else {
+            if (tmpV.z > 1.0) { d.el.style.display = "none"; }
+            else {
               d.el.style.display = "block";
               d.el.style.left = ((tmpV.x * 0.5 + 0.5) * window.innerWidth) + "px";
               d.el.style.top = ((-tmpV.y * 0.5 + 0.5) * window.innerHeight) + "px";
@@ -720,4 +1077,3 @@
   </script>
 </body>
 </html>
-
